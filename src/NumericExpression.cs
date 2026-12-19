@@ -79,6 +79,20 @@ namespace AdofaiEventStudio
             return result;
         }
 
+        public static int EvaluateFloor(
+            string expression,
+            double index,
+            double total)
+        {
+            double value = Evaluate(expression, index, total, 0);
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                throw new ArgumentException("表达式结果不是有限数字: " + expression);
+            double floored = Math.Floor(value);
+            if (floored < int.MinValue || floored > int.MaxValue)
+                throw new ArgumentException("表达式结果超出整数范围: " + expression);
+            return (int)floored;
+        }
+
         private static List<ExpressionToken> Tokenize(string expression)
         {
             List<ExpressionToken> tokens = new List<ExpressionToken>();

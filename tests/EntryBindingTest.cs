@@ -62,6 +62,7 @@ namespace AdofaiEventStudio
                     Console.WriteLine(
                         "Property form runtime construction skipped outside Unity Mono.");
                 }
+                AssertNativeBatchEventTypes(modAssembly);
                 Console.WriteLine("UMM entry binding test passed.");
                 return 0;
             }
@@ -77,6 +78,32 @@ namespace AdofaiEventStudio
             FieldInfo field = entryType.GetField(fieldName);
             if (field == null || field.GetValue(instance) == null)
                 throw new InvalidOperationException("UMM callback was not bound: " + fieldName);
+        }
+
+        private static void AssertNativeBatchEventTypes(Assembly modAssembly)
+        {
+            Type panelType = modAssembly.GetType("AdofaiEventStudio.EditorPanelUI", true);
+            FieldInfo field = panelType.GetField(
+                "EventTypes",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert(field != null, "Batch event catalog was not found.");
+            Array values = (Array)field.GetValue(null);
+            Assert(values != null && values.Length > 0, "Batch event catalog is empty.");
+
+            string[] required =
+            {
+                "Flash", "ScaleRadius", "ScalePlanets", "PositionTrack",
+                "ScreenScroll", "ScreenTile", "ShakeScreen", "SetSpeed"
+            };
+            System.Collections.Generic.HashSet<string> present =
+                new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+            foreach (object value in values)
+            {
+                Assert(value != null, "Batch event catalog contains null.");
+                Assert(present.Add(value.ToString()), "Duplicate batch event type: " + value);
+            }
+            foreach (string name in required)
+                Assert(present.Contains(name), "Missing native batch event type: " + name);
         }
 
         private static Assembly ResolveAssembly(object sender, ResolveEventArgs eventArgs)

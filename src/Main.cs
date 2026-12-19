@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -34,6 +35,21 @@ namespace AdofaiEventStudio
         private static string _cloneTargetStart = "16";
         private static string _cloneTargetEnd = "64";
         private static string _cloneInterval = "16";
+        private static LyricAnimationSettings _lyricSettings =
+            new LyricAnimationSettings();
+
+        internal static LyricAnimationSettings CurrentLyricSettings
+        {
+            get { return _lyricSettings; }
+        }
+
+        internal static void SaveLyricSettings(LyricAnimationSettings settings)
+        {
+            if (settings == null)
+                return;
+            _lyricSettings = settings;
+            SaveSettings();
+        }
 
         public static bool Load(UnityModManager.ModEntry modEntry)
         {
@@ -65,7 +81,7 @@ namespace AdofaiEventStudio
             _mainScroll = GUILayout.BeginScrollView(_mainScroll, GUILayout.ExpandHeight(true));
 
             DrawLanguageBar();
-            GUILayout.Label(L("ADOFAI 事件工坊 1.0.1", "ADOFAI Event Studio 1.0.1"));
+            GUILayout.Label(L("ADOFAI 事件工坊 v1.1", "ADOFAI Event Studio v1.1"));
             GUILayout.Label(L("作者：橚", "Author: 橚"));
             GUILayout.Label(L(
                 "进入关卡编辑器后，左侧页签可直接批量处理当前关卡。",
@@ -524,6 +540,103 @@ namespace AdofaiEventStudio
                 _eventType = GetString(settings, "eventType", _eventType);
                 string language = GetString(settings, "language", "Auto");
                 Localization.SetMode(ParseLanguage(language));
+                JObject lyric = settings["lyricAnimation"] as JObject;
+                if (lyric != null)
+                {
+                    LyricAnimationSettings loaded = new LyricAnimationSettings();
+                    loaded.MultiAmplitude = GetFloat(
+                        lyric, "multiAmplitude", loaded.MultiAmplitude);
+                    loaded.MultiDuration = GetFloat(
+                        lyric, "multiDuration", loaded.MultiDuration);
+                    loaded.MultiCharDelay = GetFloat(
+                        lyric, "multiCharDelay", loaded.MultiCharDelay);
+                    loaded.MultiStartDelay = GetFloat(
+                        lyric, "multiStartDelay", loaded.MultiStartDelay);
+                    loaded.MultiEase = GetString(
+                        lyric, "multiEase", loaded.MultiEase);
+                    loaded.FlashDuration = GetFloat(
+                        lyric, "flashDuration", loaded.FlashDuration);
+                    loaded.FlashInterval = GetFloat(
+                        lyric, "flashInterval", loaded.FlashInterval);
+                    loaded.FlashCharDelay = GetFloat(
+                        lyric, "flashCharDelay", loaded.FlashCharDelay);
+                    loaded.FlashStartDelay = GetFloat(
+                        lyric, "flashStartDelay", loaded.FlashStartDelay);
+                    loaded.FlashEase = GetString(
+                        lyric, "flashEase", loaded.FlashEase);
+                    loaded.ScaleAmplitude = GetFloat(
+                        lyric, "scaleAmplitude", loaded.ScaleAmplitude);
+                    loaded.ScaleRestoreDelay = GetFloat(
+                        lyric, "scaleRestoreDelay", loaded.ScaleRestoreDelay);
+                    loaded.ScaleCharDelay = GetFloat(
+                        lyric, "scaleCharDelay", loaded.ScaleCharDelay);
+                    loaded.ScaleStartDelay = GetFloat(
+                        lyric, "scaleStartDelay", loaded.ScaleStartDelay);
+                    loaded.ScaleEase = GetString(
+                        lyric, "scaleEase", loaded.ScaleEase);
+                    loaded.MultiExitAmplitude = GetFloat(
+                        lyric, "multiExitAmplitude", loaded.MultiExitAmplitude);
+                    loaded.MultiExitDuration = GetFloat(
+                        lyric, "multiExitDuration", loaded.MultiExitDuration);
+                    loaded.MultiExitCharDelay = GetFloat(
+                        lyric, "multiExitCharDelay", loaded.MultiExitCharDelay);
+                    loaded.MultiExitStartDelay = GetFloat(
+                        lyric, "multiExitStartDelay", loaded.MultiExitStartDelay);
+                    loaded.MultiExitEase = GetString(
+                        lyric, "multiExitEase", loaded.MultiExitEase);
+                    loaded.FlashExitDuration = GetFloat(
+                        lyric, "flashExitDuration", loaded.FlashExitDuration);
+                    loaded.FlashExitInterval = GetFloat(
+                        lyric, "flashExitInterval", loaded.FlashExitInterval);
+                    loaded.FlashExitCharDelay = GetFloat(
+                        lyric, "flashExitCharDelay", loaded.FlashExitCharDelay);
+                    loaded.FlashExitStartDelay = GetFloat(
+                        lyric, "flashExitStartDelay", loaded.FlashExitStartDelay);
+                    loaded.FlashExitEase = GetString(
+                        lyric, "flashExitEase", loaded.FlashExitEase);
+                    loaded.ScaleExitAmplitude = GetFloat(
+                        lyric, "scaleExitAmplitude", loaded.ScaleExitAmplitude);
+                    loaded.ScaleExitDuration = GetFloat(
+                        lyric, "scaleExitDuration", loaded.ScaleExitDuration);
+                    loaded.ScaleExitCharDelay = GetFloat(
+                        lyric, "scaleExitCharDelay", loaded.ScaleExitCharDelay);
+                    loaded.ScaleExitStartDelay = GetFloat(
+                        lyric, "scaleExitStartDelay", loaded.ScaleExitStartDelay);
+                    loaded.ScaleExitEase = GetString(
+                        lyric, "scaleExitEase", loaded.ScaleExitEase);
+                    JToken exitEnabled = lyric["exitEnabled"];
+                    if (exitEnabled != null && exitEnabled.Type == JTokenType.Boolean)
+                        loaded.ExitEnabled = exitEnabled.Value<bool>();
+                    loaded.ExitWaitBeats = GetFloat(
+                        lyric, "exitWaitBeats", loaded.ExitWaitBeats);
+                    string layoutMode = GetString(
+                        lyric, "layoutMode", loaded.LayoutMode.ToString());
+                    LyricLayoutMode parsedLayoutMode;
+                    if (Enum.TryParse<LyricLayoutMode>(
+                        layoutMode, true, out parsedLayoutMode))
+                    {
+                        if (parsedLayoutMode == LyricLayoutMode.EqualSpacing ||
+                            parsedLayoutMode == LyricLayoutMode.GlyphWidth)
+                            loaded.LayoutMode = parsedLayoutMode;
+                    }
+                    else if (string.Equals(
+                        layoutMode, "glyph", StringComparison.OrdinalIgnoreCase))
+                    {
+                        loaded.LayoutMode = LyricLayoutMode.GlyphWidth;
+                    }
+                    else if (string.Equals(
+                        layoutMode, "equal", StringComparison.OrdinalIgnoreCase))
+                    {
+                        loaded.LayoutMode = LyricLayoutMode.EqualSpacing;
+                    }
+                    loaded.ImageFontFile = GetString(
+                        lyric, "imageFontFile", loaded.ImageFontFile);
+                    loaded.ImageOutputPrefix = GetString(
+                        lyric, "imageOutputPrefix", loaded.ImageOutputPrefix);
+                    string error;
+                    if (loaded.TryValidate(out error))
+                        _lyricSettings = loaded;
+                }
             }
             catch (Exception exception)
             {
@@ -545,6 +658,43 @@ namespace AdofaiEventStudio
                 settings["maxFloor"] = _maxFloor;
                 settings["eventType"] = _eventType;
                 settings["language"] = Localization.Mode.ToString();
+                JObject lyric = new JObject();
+                lyric["multiAmplitude"] = _lyricSettings.MultiAmplitude;
+                lyric["multiDuration"] = _lyricSettings.MultiDuration;
+                lyric["multiCharDelay"] = _lyricSettings.MultiCharDelay;
+                lyric["multiStartDelay"] = _lyricSettings.MultiStartDelay;
+                lyric["multiEase"] = _lyricSettings.MultiEase;
+                lyric["flashDuration"] = _lyricSettings.FlashDuration;
+                lyric["flashInterval"] = _lyricSettings.FlashInterval;
+                lyric["flashCharDelay"] = _lyricSettings.FlashCharDelay;
+                lyric["flashStartDelay"] = _lyricSettings.FlashStartDelay;
+                lyric["flashEase"] = _lyricSettings.FlashEase;
+                lyric["scaleAmplitude"] = _lyricSettings.ScaleAmplitude;
+                lyric["scaleRestoreDelay"] = _lyricSettings.ScaleRestoreDelay;
+                lyric["scaleCharDelay"] = _lyricSettings.ScaleCharDelay;
+                lyric["scaleStartDelay"] = _lyricSettings.ScaleStartDelay;
+                lyric["scaleEase"] = _lyricSettings.ScaleEase;
+                lyric["multiExitAmplitude"] = _lyricSettings.MultiExitAmplitude;
+                lyric["multiExitDuration"] = _lyricSettings.MultiExitDuration;
+                lyric["multiExitCharDelay"] = _lyricSettings.MultiExitCharDelay;
+                lyric["multiExitStartDelay"] = _lyricSettings.MultiExitStartDelay;
+                lyric["multiExitEase"] = _lyricSettings.MultiExitEase;
+                lyric["flashExitDuration"] = _lyricSettings.FlashExitDuration;
+                lyric["flashExitInterval"] = _lyricSettings.FlashExitInterval;
+                lyric["flashExitCharDelay"] = _lyricSettings.FlashExitCharDelay;
+                lyric["flashExitStartDelay"] = _lyricSettings.FlashExitStartDelay;
+                lyric["flashExitEase"] = _lyricSettings.FlashExitEase;
+                lyric["scaleExitAmplitude"] = _lyricSettings.ScaleExitAmplitude;
+                lyric["scaleExitDuration"] = _lyricSettings.ScaleExitDuration;
+                lyric["scaleExitCharDelay"] = _lyricSettings.ScaleExitCharDelay;
+                lyric["scaleExitStartDelay"] = _lyricSettings.ScaleExitStartDelay;
+                lyric["scaleExitEase"] = _lyricSettings.ScaleExitEase;
+                lyric["exitEnabled"] = _lyricSettings.ExitEnabled;
+                lyric["exitWaitBeats"] = _lyricSettings.ExitWaitBeats;
+                lyric["layoutMode"] = _lyricSettings.LayoutMode.ToString();
+                lyric["imageFontFile"] = _lyricSettings.ImageFontFile ?? string.Empty;
+                lyric["imageOutputPrefix"] = _lyricSettings.ImageOutputPrefix ?? "words";
+                settings["lyricAnimation"] = lyric;
                 File.WriteAllText(
                     Path.Combine(_entry.Path, "settings.json"),
                     settings.ToString());
@@ -561,6 +711,26 @@ namespace AdofaiEventStudio
             if (token == null || token.Type == JTokenType.Null)
                 return fallback;
             return token.Value<string>();
+        }
+
+        private static float GetFloat(
+            JObject settings,
+            string name,
+            float fallback)
+        {
+            JToken token = settings[name];
+            if (token == null || token.Type == JTokenType.Null)
+                return fallback;
+            float value;
+            if (!float.TryParse(
+                token.ToString(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out value))
+            {
+                return fallback;
+            }
+            return value;
         }
 
         private static AppLanguage ParseLanguage(string value)

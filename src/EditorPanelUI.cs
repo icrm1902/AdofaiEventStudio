@@ -31,7 +31,18 @@ namespace AdofaiEventStudio
         DecorationAdjustMenu,
         DecorationAdjustForm,
         DeleteEventMenu,
-        DeleteForm
+        DeleteForm,
+        LyricAnimationForm,
+        LyricAnimationMultiForm,
+        LyricAnimationFlashForm,
+        LyricAnimationScaleForm,
+        LyricEntranceMenuForm,
+        LyricExitMenuForm,
+        LyricMultiExitForm,
+        LyricFlashExitForm,
+        LyricScaleExitForm,
+        LyricAnimationLayoutForm,
+        LyricImageForm
     }
 
     internal sealed class InputRow
@@ -86,7 +97,15 @@ namespace AdofaiEventStudio
             LevelEventType.SetObject,
             LevelEventType.SetText,
             LevelEventType.EmitParticle,
-            LevelEventType.SetParticle
+            LevelEventType.SetParticle,
+            LevelEventType.Flash,
+            LevelEventType.ScaleRadius,
+            LevelEventType.ScalePlanets,
+            LevelEventType.PositionTrack,
+            LevelEventType.ScreenScroll,
+            LevelEventType.ScreenTile,
+            LevelEventType.ShakeScreen,
+            LevelEventType.SetSpeed
         };
 
         private static readonly LevelEventType[] DecorationTypes = new LevelEventType[]
@@ -106,6 +125,18 @@ namespace AdofaiEventStudio
         private static string _formKey = "root";
         private static List<InputRow> _rows = new List<InputRow>();
         private static Dictionary<string, string> _saved = new Dictionary<string, string>();
+        private const string LyricRootFormKey = "lyric-animation";
+        private const string LyricMultiFormKey = "lyric-multi";
+        private const string LyricFlashFormKey = "lyric-flash";
+        private const string LyricScaleFormKey = "lyric-scale";
+        private const string LyricEntranceMenuFormKey = "lyric-entrance";
+        private const string LyricExitMenuFormKey = "lyric-exit";
+        private const string LyricMultiExitFormKey = "lyric-multi-exit";
+        private const string LyricFlashExitFormKey = "lyric-flash-exit";
+        private const string LyricScaleExitFormKey = "lyric-scale-exit";
+        private const string LyricLayoutFormKey = "lyric-layout";
+        private const string LyricImageFormKey = "lyric-image";
+        private static bool _lyricInputsInitialized;
 
         public static void Show(PropertiesPanel panel, scnEditor editor)
         {
@@ -171,6 +202,39 @@ namespace AdofaiEventStudio
                 case PanelMode.DeleteForm:
                     BuildDeleteForm();
                     break;
+                case PanelMode.LyricAnimationForm:
+                    BuildLyricAnimationForm();
+                    break;
+                case PanelMode.LyricAnimationMultiForm:
+                    BuildLyricMultiForm();
+                    break;
+                case PanelMode.LyricAnimationFlashForm:
+                    BuildLyricFlashForm();
+                    break;
+                case PanelMode.LyricAnimationScaleForm:
+                    BuildLyricScaleForm();
+                    break;
+                case PanelMode.LyricEntranceMenuForm:
+                    BuildLyricEntranceMenuForm();
+                    break;
+                case PanelMode.LyricExitMenuForm:
+                    BuildLyricExitMenuForm();
+                    break;
+                case PanelMode.LyricMultiExitForm:
+                    BuildLyricMultiExitForm();
+                    break;
+                case PanelMode.LyricFlashExitForm:
+                    BuildLyricFlashExitForm();
+                    break;
+                case PanelMode.LyricScaleExitForm:
+                    BuildLyricScaleExitForm();
+                    break;
+                case PanelMode.LyricAnimationLayoutForm:
+                    BuildLyricLayoutForm();
+                    break;
+                case PanelMode.LyricImageForm:
+                    BuildLyricImageForm();
+                    break;
             }
         }
 
@@ -183,9 +247,968 @@ namespace AdofaiEventStudio
             AddButton(L("推广", "Propagate"), delegate { Goto(PanelMode.PropagateForm); });
             AddButton(L("批量调整", "Batch Adjust"), delegate { Goto(PanelMode.AdjustMenu); });
             AddButton(L("批量删除", "Batch Delete"), delegate { Goto(PanelMode.DeleteEventMenu); });
+            AddButton(L("歌词动画", "Lyric Animation"), delegate { Goto(PanelMode.LyricAnimationForm); });
+            AddButton(L("图片歌词动画", "Image Lyric Animation"), delegate { Goto(PanelMode.LyricImageForm); });
             AddNote(L(
                 "按菜单顺序选择事件类型和参数，底部按钮执行最终操作。",
                 "Follow the menus to select an event type and parameters, then run the final action."));
+        }
+
+        private static void BuildLyricAnimationForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricRootFormKey;
+            AddBackButton(PanelMode.Root, L("返回", "Back"));
+            AddHeader(L("歌词动画", "Lyric Animation"));
+            AddNote(L(
+                "标签 /tx：1 多向、2 闪烁、3 缩放，可 + 混搭，末尾写幅度倍率。入场、出场分别调整，所有时长与等待均随 BPM 变化。",
+                "Tags /tx: 1 multi, 2 flash, 3 scale; mix with + and append amplitude. Entrance and exit are configured separately; durations and wait scale with BPM."));
+            AddInputRow(
+                "exitWaitBeats",
+                L("出场前等待（拍）", "Wait before exit (beats)"),
+                StoredLyricValue(LyricRootFormKey, "exitWaitBeats", "2"),
+                PropertyType.Float);
+            AddButton(L("入场动画设置 ›", "Entrance Animation Settings ›"), delegate
+            {
+                Goto(PanelMode.LyricEntranceMenuForm);
+            });
+            AddButton(L("出场动画设置 ›", "Exit Animation Settings ›"), delegate
+            {
+                Goto(PanelMode.LyricExitMenuForm);
+            });
+            AddButton(LyricLayoutButtonLabel(), delegate { Goto(PanelMode.LyricAnimationLayoutForm); });
+            AddButton(L("恢复全部默认", "Restore All Defaults"), delegate { ResetLyricSettings(null); });
+            AddButton(L("生成歌词动画", "Generate Lyric Animation"), ExecuteLyricAnimation);
+        }
+
+        private static void BuildLyricImageForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricImageFormKey;
+            AddButton(L("返回", "Back"), SaveImageInputsAndReturnToRoot);
+            AddHeader(L("图片歌词动画", "Image Lyric Animation"));
+            AddNote(L(
+                "附注另起一行：/tx [歌词内容] [类型] [幅度]",
+                "One note line: /tx [lyrics] [type] [amplitude]"));
+            AddNote(L(
+                "类型：1/1/4/1/8 多向，2 闪烁，3 缩放，可 + 混搭",
+                "Types: 1/1/4/1/8 multi, 2 flash, 3 scale; join with +"));
+            AddNote(L(
+                "先保存关卡并选择字体，字体副本存入关卡目录。",
+                "Save the level first; the chosen font is copied beside it."));
+            AddNote(L(
+                "输出到关卡目录的 [前缀]-AESlyrics 文件夹。",
+                "PNGs go to [prefix]-AESlyrics beside the level."));
+            AddNote(L(
+                "400×400 PNG，透明底白字，装饰 tag 与文件同名。",
+                "400×400 transparent PNG with white glyphs; tag = filename."));
+            AddNote(L(
+                "单字命名 [前缀]-floor[楼层]-[序号]，同层序号从 1 递增。",
+                "[prefix]-floor[floor]-[index]; indices restart at 1 per floor."));
+            AddNote(L(
+                "同句图片直接叠在同一位置，不按字宽改动轴心偏移。",
+                "Glyphs share one position; no per-glyph pivot or text-advance offsets."));
+            AddFontInputRow(
+                "imageFontFile",
+                L("字体文件（TTF / OTF / TTC）", "Font file (TTF / OTF / TTC)"),
+                Saved("imageFontFile", string.Empty));
+            AddInputRow(
+                "imageOutputPrefix",
+                L("输出文件夹前缀", "Output folder prefix"),
+                Saved("imageOutputPrefix", "words"),
+                PropertyType.String);
+            AddInputRow(
+                "exitWaitBeats",
+                L("出场前等待（拍）", "Wait before exit (beats)"),
+                Saved("exitWaitBeats", "2"),
+                PropertyType.Float);
+            AddButton(L("恢复图片歌词默认", "Restore Image Lyric Defaults"), delegate
+            {
+                ResetLyricSettings(LyricImageFormKey);
+            });
+            AddButton(L("生成图片歌词动画", "Generate Image Lyric Animation"), ExecuteLyricImageAnimation);
+        }
+
+        private static void SaveImageInputsAndReturnToRoot()
+        {
+            CaptureInputs();
+            try
+            {
+                Main.SaveLyricSettings(ReadLyricSettings());
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus(
+                    "图片歌词设置未保存: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+            Goto(PanelMode.Root);
+        }
+
+        private static void ExecuteLyricImageAnimation()
+        {
+            try
+            {
+                if (_editor == null)
+                    throw new InvalidOperationException("当前不在关卡编辑器中。");
+                CaptureInputs();
+                LyricAnimationSettings settings = ReadLyricSettings();
+                Main.SaveLyricSettings(settings);
+                int seed = Guid.NewGuid().GetHashCode() & 0x7fffffff;
+                LyricAnimationResult result = null;
+                EditorEventTools.ApplyTransaction(
+                    _editor,
+                    delegate
+                    {
+                        result = LyricAnimationRuntime.GenerateImages(
+                            _editor,
+                            new System.Random(seed),
+                            settings);
+                        return result.GeneratedEvents;
+                    });
+                EditorIntegration.ReportStatus(
+                    "图片歌词动画完成：" +
+                    result.SentenceCount.ToString(CultureInfo.InvariantCulture) +
+                    " 句，" +
+                    result.GeneratedDecorations.ToString(CultureInfo.InvariantCulture) +
+                    " 张图片装饰，" +
+                    result.GeneratedEvents.ToString(CultureInfo.InvariantCulture) +
+                    " 个 MoveDecorations 事件。输出文件夹：" +
+                    LyricImageAnimation.FolderName(settings.ImageOutputPrefix) + "。");
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus("图片歌词动画失败: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+        }
+
+        private static void ExecuteLyricAnimation()
+        {
+            try
+            {
+                if (_editor == null)
+                    throw new InvalidOperationException("当前不在关卡编辑器中。");
+                LyricAnimationSettings settings = ReadLyricSettings();
+                Main.SaveLyricSettings(settings);
+                int seed = Guid.NewGuid().GetHashCode() & 0x7fffffff;
+                LyricAnimationResult result = null;
+                EditorEventTools.ApplyTransaction(
+                    _editor,
+                    delegate
+                    {
+                        result = LyricAnimationRuntime.Generate(
+                            _editor,
+                            new System.Random(seed),
+                            settings);
+                        return result.GeneratedEvents;
+                    });
+                EditorIntegration.ReportStatus(
+                    "歌词动画完成：" +
+                    result.SentenceCount.ToString(CultureInfo.InvariantCulture) +
+                    " 句，" +
+                    result.GeneratedDecorations.ToString(CultureInfo.InvariantCulture) +
+                    " 个隐藏逐字装饰，" +
+                    result.MarkerCount.ToString(CultureInfo.InvariantCulture) +
+                    " 个定位标记，" +
+                    result.GeneratedEvents.ToString(CultureInfo.InvariantCulture) +
+                    " 个 MoveDecorations 事件。");
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus("歌词动画失败: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+        }
+
+        private static void BuildLyricEntranceMenuForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricEntranceMenuFormKey;
+            AddButton(L("返回歌词动画", "Back to Lyric Animation"), BackToLyricRoot);
+            AddHeader(L("歌词动画：入场设置", "Lyric Animation: Entrance Settings"));
+            AddNote(L(
+                "分别调整多向切入、闪烁、缩放入场的细节；出场动画在返回后的“出场动画设置”中独立调整。",
+                "Tune multi entrance, flash and scale-pop independently. Exit animations have their own settings menu."));
+            AddButton(LyricMultiButtonLabel(), delegate { Goto(PanelMode.LyricAnimationMultiForm); });
+            AddButton(LyricFlashButtonLabel(), delegate { Goto(PanelMode.LyricAnimationFlashForm); });
+            AddButton(LyricScaleButtonLabel(), delegate { Goto(PanelMode.LyricAnimationScaleForm); });
+        }
+
+        private static void BuildLyricExitMenuForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricExitMenuFormKey;
+            AddButton(L("返回歌词动画", "Back to Lyric Animation"), BackToLyricRoot);
+            AddHeader(L("歌词动画：出场设置", "Lyric Animation: Exit Settings"));
+            AddNote(L(
+                "整句入场完成后等待根菜单设定的拍数，再按各字标签启用的类型出场。整段出场时长取已启用动画中最长的时间；时长、间隔和延迟随 BPM 缩放。",
+                "After the whole sentence enters and the root-menu wait elapses, each character exits using its tag's types. The exit timeline follows the longest enabled animation; durations, intervals and delays scale with BPM."));
+            AddButton(LyricMultiExitButtonLabel(), delegate { Goto(PanelMode.LyricMultiExitForm); });
+            AddButton(LyricFlashExitButtonLabel(), delegate { Goto(PanelMode.LyricFlashExitForm); });
+            AddButton(LyricScaleExitButtonLabel(), delegate { Goto(PanelMode.LyricScaleExitForm); });
+        }
+
+        private static void BuildLyricMultiForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricMultiFormKey;
+            AddButton(L("返回入场设置", "Back to Entrance Settings"), BackToLyricEntranceMenu);
+            AddHeader(L("入场：多向切入", "Entrance: Multi-direction"));
+            AddNote(L(
+                "方向由标签决定：1 随机四向或八向，1/4 仅四向，1/8 仅八向。",
+                "Tags choose directions: 1 random four or eight, 1/4 four only, 1/8 eight only."));
+            AddNote(L(
+                "幅度 1 对应每轴位移 2 格，标签幅度再相乘；时长与延迟随 BPM 缩放。",
+                "Base 1 moves 2 units per active axis; the tag amplitude multiplies again. Duration and delays scale with BPM."));
+            AddInputRow(
+                "multiAmplitude",
+                L("基础幅度", "Base amplitude"),
+                Saved("multiAmplitude", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiDuration",
+                L("进入时长", "Enter duration"),
+                Saved("multiDuration", "2"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("multiCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("multiStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "multiEase",
+                L("缓速（进入）", "Easing (entrance)"),
+                Saved("multiEase", "OutCirc"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricMultiFormKey);
+            });
+        }
+
+        private static void BuildLyricFlashForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricFlashFormKey;
+            AddButton(L("返回入场设置", "Back to Entrance Settings"), BackToLyricEntranceMenu);
+            AddHeader(L("入场：闪烁", "Entrance: Flash"));
+            AddNote(L(
+                "每个字切换 5 次可见性；单次时长是每次切换的持续时间。",
+                "Each character toggles visibility 5 times; duration is the time of one toggle."));
+            AddNote(L(
+                "单次时长、间隔和延迟均随 BPM/100 缩放；间隔设为 0 时 5 次同时发生。",
+                "Duration, interval and delays all scale by BPM/100. An interval of 0 makes all 5 toggles simultaneous."));
+            AddInputRow(
+                "flashDuration",
+                L("单次时长", "Flash duration"),
+                Saved("flashDuration", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashInterval",
+                L("闪烁间隔", "Flash interval"),
+                Saved("flashInterval", "15"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("flashCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("flashStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "flashEase",
+                L("缓速（开关事件）", "Easing (toggle events)"),
+                Saved("flashEase", "Linear"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricFlashFormKey);
+            });
+        }
+
+        private static void BuildLyricScaleForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricScaleFormKey;
+            AddButton(L("返回入场设置", "Back to Entrance Settings"), BackToLyricEntranceMenu);
+            AddHeader(L("入场：缩放", "Entrance: Scale"));
+            AddNote(L(
+                "幅度 1 瞬间放大到 2 倍，标签幅度再相乘；恢复延迟为保持放大的时长，随后瞬间恢复原大小；幅度与延迟均随 BPM 缩放。",
+                "Base 1 pops instantly to 2x, multiplied by the tag amplitude; restore delay holds that size, then returns instantly to the original size. Amplitude and delays scale with BPM."));
+            AddInputRow(
+                "scaleAmplitude",
+                L("基础幅度", "Base amplitude"),
+                Saved("scaleAmplitude", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleRestoreDelay",
+                L("恢复延迟", "Restore delay"),
+                Saved("scaleRestoreDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("scaleCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("scaleStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "scaleEase",
+                L("缓速（恢复）", "Easing (restore)"),
+                Saved("scaleEase", "Linear"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricScaleFormKey);
+            });
+        }
+
+        private static void BackToLyricRoot()
+        {
+            SaveLyricInputsAndGoTo(PanelMode.LyricAnimationForm);
+        }
+
+        private static void BackToLyricEntranceMenu()
+        {
+            SaveLyricInputsAndGoTo(PanelMode.LyricEntranceMenuForm);
+        }
+
+        private static void BackToLyricExitMenu()
+        {
+            SaveLyricInputsAndGoTo(PanelMode.LyricExitMenuForm);
+        }
+
+        private static void SaveLyricInputsAndGoTo(PanelMode destination)
+        {
+            CaptureInputs();
+            try
+            {
+                Main.SaveLyricSettings(ReadLyricSettings());
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus(
+                    "歌词动画参数未保存: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+            Goto(destination);
+        }
+
+        private static void BuildLyricMultiExitForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricMultiExitFormKey;
+            AddButton(L("返回出场设置", "Back to Exit Settings"), BackToLyricExitMenu);
+            AddHeader(L("出场：多向返回", "Exit: Multi Return"));
+            AddNote(L(
+                "每个字沿入场方向反向移动到轴心最初出发的位置，同时淡出到透明。",
+                "Each character travels back along its entrance direction to the pivot's original starting point while fading to transparent."));
+            AddNote(L(
+                "基础幅度 1 表示回到入场起点（怎么来的、怎么回去）；2 表示沿同方向退两倍位移。出场时长、逐字延迟和起始延迟随 BPM/100 缩放。",
+                "Base 1 returns to the entrance's starting point; 2 retraces twice that displacement. Duration and delays scale with BPM/100."));
+            AddInputRow(
+                "multiExitAmplitude",
+                L("基础幅度（相对入场位移）", "Base amplitude (of entrance distance)"),
+                Saved("multiExitAmplitude", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiExitDuration",
+                L("出场时长", "Exit duration"),
+                Saved("multiExitDuration", "2"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiExitCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("multiExitCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "multiExitStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("multiExitStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "multiExitEase",
+                L("缓速（退场）", "Easing (return)"),
+                Saved("multiExitEase", "InCirc"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricMultiExitFormKey);
+            });
+        }
+
+        private static void BuildLyricFlashExitForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricFlashExitFormKey;
+            AddButton(L("返回出场设置", "Back to Exit Settings"), BackToLyricExitMenu);
+            AddHeader(L("出场：闪烁退场", "Exit: Flash Out"));
+            AddNote(L(
+                "每个字按时间先后切换可见性 5 次：关 → 开 → 关 → 开 → 关。",
+                "Each character toggles visibility five times in playback order: off → on → off → on → off."));
+            AddNote(L(
+                "五次切换倒排贴合出场时间轴尾端：最大角度偏移 = 出场尾端；其余依次向前减闪烁间隔，即 尾端 − 间隔 × i（i=0..4）。",
+                "The five toggles are fitted backwards to the exit timeline tail: maximum angle = tail; earlier toggles subtract the interval (tail − interval × i, i=0..4)."));
+            AddNote(L(
+                "尾端取已启用出场动画的完成时间与闪烁自身时长对应位置中的最大值，再加本类型的起始/逐字延迟。单次时长、间隔和延迟均随 BPM/100 缩放。",
+                "The tail is the maximum of enabled exit-animation ends and flash's own duration window, plus this type's start/per-character delays. Duration, interval and delays scale with BPM/100."));
+            AddInputRow(
+                "flashExitDuration",
+                L("单次时长", "Flash duration"),
+                Saved("flashExitDuration", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashExitInterval",
+                L("闪烁间隔", "Flash interval"),
+                Saved("flashExitInterval", "15"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashExitCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("flashExitCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "flashExitStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("flashExitStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "flashExitEase",
+                L("缓速（开关事件）", "Easing (toggle events)"),
+                Saved("flashExitEase", "Linear"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricFlashExitFormKey);
+            });
+        }
+
+        private static void BuildLyricScaleExitForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricScaleExitFormKey;
+            AddButton(L("返回出场设置", "Back to Exit Settings"), BackToLyricExitMenu);
+            AddHeader(L("出场：缩小退场", "Exit: Scale Down"));
+            AddNote(L(
+                "每个字从当前大小按缓速曲线缩小；基础幅度 1 表示完整缩到 0 并消失，0.5 表示只缩掉一半、保留原大小的一半。",
+                "Each character shrinks from its current size along the chosen easing. Base 1 shrinks completely to 0; 0.5 removes half and leaves half the original size."));
+            AddNote(L(
+                "出场时长、逐字延迟和起始延迟随 BPM/100 缩放；缩小缓速独立于入场缩放。",
+                "Duration and delays scale with BPM/100. Shrink easing is independent of the entrance pop."));
+            AddInputRow(
+                "scaleExitAmplitude",
+                L("基础幅度（缩小比例）", "Base amplitude (shrink amount)"),
+                Saved("scaleExitAmplitude", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleExitDuration",
+                L("出场时长", "Exit duration"),
+                Saved("scaleExitDuration", "1"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleExitCharDelay",
+                L("逐字延迟", "Per-character delay"),
+                Saved("scaleExitCharDelay", "30"),
+                PropertyType.Float);
+            AddInputRow(
+                "scaleExitStartDelay",
+                L("起始延迟", "Start delay"),
+                Saved("scaleExitStartDelay", "0"),
+                PropertyType.Float);
+            AddEaseInputRow(
+                "scaleExitEase",
+                L("缓速（缩小）", "Easing (shrink)"),
+                Saved("scaleExitEase", "Linear"));
+            AddButton(L("恢复本类型默认", "Restore Type Defaults"), delegate
+            {
+                ResetLyricSettings(LyricScaleExitFormKey);
+            });
+        }
+
+        private static void BuildLyricLayoutForm()
+        {
+            InitializeLyricInputs();
+            _formKey = LyricLayoutFormKey;
+            AddButton(L("返回歌词动画", "Back to Lyric Animation"), BackToLyricRoot);
+            AddHeader(L("歌词动画：排列方式", "Lyric Animation: Arrangement"));
+            AddNote(L(
+                "等距排列：每个字符从同一行首起按 0.5 格递增，与原版行为一致。",
+                "Equal spacing: each character advances 0.5 grid units from the start of its line, matching the original behaviour."));
+            AddNote(L(
+                "按源字宽：读取游戏原生文本的字形位置，英文字母按实际宽窄排列（i 窄、W 宽），空格、标点、替换字体与中文也按源字体度量。",
+                "Source glyph widths: uses the game's native text layout for each source, so narrow i and wide W take their real widths; spaces, punctuation, fallback glyphs and CJK use the source font metrics too."));
+            AddNote(L(
+                "排列方式对该关卡的所有歌词句生效；按源字宽会在生成时逐句测量原生 AddText，不修改源字体与字号。",
+                "The arrangement applies to every lyric sentence in the level. Source glyph widths are measured from each native AddText when generating; its font and size are not modified."));
+            AddButton(
+                L("使用等距排列", "Use Equal Spacing") +
+                    (StoredLyricValue(LyricLayoutFormKey, "layoutMode", "equal") == "equal"
+                        ? L("（当前）", " (current)")
+                        : string.Empty),
+                delegate { SelectLyricLayout(LyricLayoutMode.EqualSpacing); });
+            AddButton(
+                L("使用按源字宽排列", "Use Source Glyph Widths") +
+                    (StoredLyricValue(LyricLayoutFormKey, "layoutMode", "equal") == "glyph"
+                        ? L("（当前）", " (current)")
+                        : string.Empty),
+                delegate { SelectLyricLayout(LyricLayoutMode.GlyphWidth); });
+        }
+
+        private static void SelectLyricLayout(LyricLayoutMode mode)
+        {
+            CaptureInputs();
+            _saved[LyricLayoutFormKey + ":layoutMode"] =
+                mode == LyricLayoutMode.GlyphWidth ? "glyph" : "equal";
+            _rows.Clear();
+            try
+            {
+                Main.SaveLyricSettings(ReadLyricSettings());
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus(
+                    "歌词动画参数未保存: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+            Goto(PanelMode.LyricAnimationLayoutForm);
+        }
+
+        private static void ResetLyricSettings(string formKey)
+        {
+            CaptureInputs();
+            LyricAnimationSettings defaults = new LyricAnimationSettings();
+            if (formKey == null || formKey == LyricMultiFormKey)
+                WriteLyricMultiInputs(defaults);
+            if (formKey == null || formKey == LyricFlashFormKey)
+                WriteLyricFlashInputs(defaults);
+            if (formKey == null || formKey == LyricScaleFormKey)
+                WriteLyricScaleInputs(defaults);
+            if (formKey == null || formKey == LyricMultiExitFormKey)
+                WriteLyricMultiExitInputs(defaults);
+            if (formKey == null || formKey == LyricFlashExitFormKey)
+                WriteLyricFlashExitInputs(defaults);
+            if (formKey == null || formKey == LyricScaleExitFormKey)
+                WriteLyricScaleExitInputs(defaults);
+            if (formKey == null)
+            {
+                WriteLyricLayoutInputs(defaults);
+                WriteLyricExitInputs(LyricRootFormKey, defaults);
+                WriteLyricImageInputs(defaults);
+            }
+            if (formKey == LyricImageFormKey)
+                WriteLyricImageInputs(defaults);
+            _rows.Clear();
+            try
+            {
+                Main.SaveLyricSettings(ReadLyricSettings());
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus(
+                    "歌词动画参数未保存: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+            Goto(_mode);
+        }
+
+        private static void InitializeLyricInputs()
+        {
+            if (_lyricInputsInitialized)
+                return;
+            _lyricInputsInitialized = true;
+            LyricAnimationSettings settings =
+                Main.CurrentLyricSettings ?? new LyricAnimationSettings();
+            WriteLyricMultiInputs(settings);
+            WriteLyricFlashInputs(settings);
+            WriteLyricScaleInputs(settings);
+            WriteLyricMultiExitInputs(settings);
+            WriteLyricFlashExitInputs(settings);
+            WriteLyricScaleExitInputs(settings);
+            WriteLyricLayoutInputs(settings);
+            WriteLyricExitInputs(LyricRootFormKey, settings);
+            WriteLyricImageInputs(settings);
+        }
+
+        private static string LyricFloatText(float value)
+        {
+            return value.ToString("R", CultureInfo.InvariantCulture);
+        }
+
+        private static void WriteLyricMultiInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricMultiFormKey + ":multiAmplitude"] =
+                LyricFloatText(settings.MultiAmplitude);
+            _saved[LyricMultiFormKey + ":multiDuration"] =
+                LyricFloatText(settings.MultiDuration);
+            _saved[LyricMultiFormKey + ":multiCharDelay"] =
+                LyricFloatText(settings.MultiCharDelay);
+            _saved[LyricMultiFormKey + ":multiStartDelay"] =
+                LyricFloatText(settings.MultiStartDelay);
+            _saved[LyricMultiFormKey + ":multiEase"] = settings.MultiEase;
+        }
+
+        private static void WriteLyricFlashInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricFlashFormKey + ":flashDuration"] =
+                LyricFloatText(settings.FlashDuration);
+            _saved[LyricFlashFormKey + ":flashInterval"] =
+                LyricFloatText(settings.FlashInterval);
+            _saved[LyricFlashFormKey + ":flashCharDelay"] =
+                LyricFloatText(settings.FlashCharDelay);
+            _saved[LyricFlashFormKey + ":flashStartDelay"] =
+                LyricFloatText(settings.FlashStartDelay);
+            _saved[LyricFlashFormKey + ":flashEase"] = settings.FlashEase;
+        }
+
+        private static void WriteLyricScaleInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricScaleFormKey + ":scaleAmplitude"] =
+                LyricFloatText(settings.ScaleAmplitude);
+            _saved[LyricScaleFormKey + ":scaleRestoreDelay"] =
+                LyricFloatText(settings.ScaleRestoreDelay);
+            _saved[LyricScaleFormKey + ":scaleCharDelay"] =
+                LyricFloatText(settings.ScaleCharDelay);
+            _saved[LyricScaleFormKey + ":scaleStartDelay"] =
+                LyricFloatText(settings.ScaleStartDelay);
+            _saved[LyricScaleFormKey + ":scaleEase"] = settings.ScaleEase;
+        }
+
+        private static void WriteLyricMultiExitInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricMultiExitFormKey + ":multiExitAmplitude"] =
+                LyricFloatText(settings.MultiExitAmplitude);
+            _saved[LyricMultiExitFormKey + ":multiExitDuration"] =
+                LyricFloatText(settings.MultiExitDuration);
+            _saved[LyricMultiExitFormKey + ":multiExitCharDelay"] =
+                LyricFloatText(settings.MultiExitCharDelay);
+            _saved[LyricMultiExitFormKey + ":multiExitStartDelay"] =
+                LyricFloatText(settings.MultiExitStartDelay);
+            _saved[LyricMultiExitFormKey + ":multiExitEase"] =
+                settings.MultiExitEase;
+        }
+
+        private static void WriteLyricFlashExitInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricFlashExitFormKey + ":flashExitDuration"] =
+                LyricFloatText(settings.FlashExitDuration);
+            _saved[LyricFlashExitFormKey + ":flashExitInterval"] =
+                LyricFloatText(settings.FlashExitInterval);
+            _saved[LyricFlashExitFormKey + ":flashExitCharDelay"] =
+                LyricFloatText(settings.FlashExitCharDelay);
+            _saved[LyricFlashExitFormKey + ":flashExitStartDelay"] =
+                LyricFloatText(settings.FlashExitStartDelay);
+            _saved[LyricFlashExitFormKey + ":flashExitEase"] =
+                settings.FlashExitEase;
+        }
+
+        private static void WriteLyricScaleExitInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricScaleExitFormKey + ":scaleExitAmplitude"] =
+                LyricFloatText(settings.ScaleExitAmplitude);
+            _saved[LyricScaleExitFormKey + ":scaleExitDuration"] =
+                LyricFloatText(settings.ScaleExitDuration);
+            _saved[LyricScaleExitFormKey + ":scaleExitCharDelay"] =
+                LyricFloatText(settings.ScaleExitCharDelay);
+            _saved[LyricScaleExitFormKey + ":scaleExitStartDelay"] =
+                LyricFloatText(settings.ScaleExitStartDelay);
+            _saved[LyricScaleExitFormKey + ":scaleExitEase"] =
+                settings.ScaleExitEase;
+        }
+
+        private static void WriteLyricLayoutInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricLayoutFormKey + ":layoutMode"] =
+                settings.LayoutMode == LyricLayoutMode.GlyphWidth ? "glyph" : "equal";
+        }
+
+        private static void WriteLyricImageInputs(LyricAnimationSettings settings)
+        {
+            _saved[LyricImageFormKey + ":imageFontFile"] =
+                settings.ImageFontFile ?? string.Empty;
+            _saved[LyricImageFormKey + ":imageOutputPrefix"] =
+                string.IsNullOrEmpty(settings.ImageOutputPrefix)
+                    ? "words"
+                    : settings.ImageOutputPrefix;
+            WriteLyricExitInputs(LyricImageFormKey, settings);
+        }
+
+        private static void WriteLyricExitInputs(
+            string formKey,
+            LyricAnimationSettings settings)
+        {
+            _saved[formKey + ":exitWaitBeats"] =
+                LyricFloatText(settings.ExitWaitBeats);
+        }
+
+        private static string StoredLyricValue(
+            string formKey,
+            string key,
+            string fallback)
+        {
+            string value;
+            if (_saved.TryGetValue(formKey + ":" + key, out value))
+                return value;
+            return fallback;
+        }
+
+        private static string LyricMultiButtonLabel()
+        {
+            string amplitude = StoredLyricValue(
+                LyricMultiFormKey, "multiAmplitude", "1");
+            string delay = StoredLyricValue(
+                LyricMultiFormKey, "multiCharDelay", "30");
+            return L(
+                "多向切入 › 幅" + amplitude + " 延" + delay,
+                "Multi › amp " + amplitude + " · delay " + delay);
+        }
+
+        private static string LyricFlashButtonLabel()
+        {
+            string duration = StoredLyricValue(
+                LyricFlashFormKey, "flashDuration", "1");
+            string interval = StoredLyricValue(
+                LyricFlashFormKey, "flashInterval", "15");
+            string delay = StoredLyricValue(
+                LyricFlashFormKey, "flashCharDelay", "30");
+            return L(
+                "闪烁 › 时" + duration + " 间" + interval + " 延" + delay,
+                "Flash › dur " + duration + " · step " + interval +
+                    " · delay " + delay);
+        }
+
+        private static string LyricScaleButtonLabel()
+        {
+            string amplitude = StoredLyricValue(
+                LyricScaleFormKey, "scaleAmplitude", "1");
+            string restore = StoredLyricValue(
+                LyricScaleFormKey, "scaleRestoreDelay", "30");
+            return L(
+                "缩放 › 幅" + amplitude + " 恢复" + restore,
+                "Scale › amp " + amplitude + " · restore " + restore);
+        }
+
+        private static string LyricMultiExitButtonLabel()
+        {
+            string amplitude = StoredLyricValue(
+                LyricMultiExitFormKey, "multiExitAmplitude", "1");
+            string duration = StoredLyricValue(
+                LyricMultiExitFormKey, "multiExitDuration", "2");
+            string delay = StoredLyricValue(
+                LyricMultiExitFormKey, "multiExitCharDelay", "30");
+            return L(
+                "多向返回 › 幅" + amplitude + " 时" + duration + " 延" + delay,
+                "Multi return › amp " + amplitude + " · dur " + duration +
+                    " · delay " + delay);
+        }
+
+        private static string LyricFlashExitButtonLabel()
+        {
+            string duration = StoredLyricValue(
+                LyricFlashExitFormKey, "flashExitDuration", "1");
+            string interval = StoredLyricValue(
+                LyricFlashExitFormKey, "flashExitInterval", "15");
+            string delay = StoredLyricValue(
+                LyricFlashExitFormKey, "flashExitCharDelay", "30");
+            return L(
+                "闪烁退场 › 时" + duration + " 间" + interval + " 延" + delay,
+                "Flash out › dur " + duration + " · step " + interval +
+                    " · delay " + delay);
+        }
+
+        private static string LyricScaleExitButtonLabel()
+        {
+            string amplitude = StoredLyricValue(
+                LyricScaleExitFormKey, "scaleExitAmplitude", "1");
+            string duration = StoredLyricValue(
+                LyricScaleExitFormKey, "scaleExitDuration", "1");
+            string delay = StoredLyricValue(
+                LyricScaleExitFormKey, "scaleExitCharDelay", "30");
+            return L(
+                "缩小退场 › 幅" + amplitude + " 时" + duration + " 延" + delay,
+                "Scale down › amp " + amplitude + " · dur " + duration +
+                    " · delay " + delay);
+        }
+
+        private static string LyricLayoutButtonLabel()
+        {
+            bool glyph = StoredLyricValue(
+                LyricLayoutFormKey, "layoutMode", "equal") == "glyph";
+            return glyph
+                ? L("排列 › 按源字宽", "Arrangement › source glyph widths")
+                : L("排列 › 等距", "Arrangement › equal spacing");
+        }
+
+        private static LyricAnimationSettings ReadLyricSettings()
+        {
+            LyricAnimationSettings settings = new LyricAnimationSettings();
+            settings.MultiAmplitude = ReadLyricNumber(
+                LyricMultiFormKey, "multiAmplitude",
+                L("多向切入：基础幅度", "Multi: base amplitude"),
+                settings.MultiAmplitude);
+            settings.MultiDuration = ReadLyricNumber(
+                LyricMultiFormKey, "multiDuration",
+                L("多向切入：进入时长", "Multi: enter duration"),
+                settings.MultiDuration);
+            settings.MultiCharDelay = ReadLyricNumber(
+                LyricMultiFormKey, "multiCharDelay",
+                L("多向切入：逐字延迟", "Multi: per-character delay"),
+                settings.MultiCharDelay);
+            settings.MultiStartDelay = ReadLyricNumber(
+                LyricMultiFormKey, "multiStartDelay",
+                L("多向切入：起始延迟", "Multi: start delay"),
+                settings.MultiStartDelay);
+            settings.MultiEase = StoredLyricValue(
+                LyricMultiFormKey, "multiEase", settings.MultiEase);
+            settings.FlashDuration = ReadLyricNumber(
+                LyricFlashFormKey, "flashDuration",
+                L("闪烁：单次时长", "Flash: duration"),
+                settings.FlashDuration);
+            settings.FlashInterval = ReadLyricNumber(
+                LyricFlashFormKey, "flashInterval",
+                L("闪烁：闪烁间隔", "Flash: interval"),
+                settings.FlashInterval);
+            settings.FlashCharDelay = ReadLyricNumber(
+                LyricFlashFormKey, "flashCharDelay",
+                L("闪烁：逐字延迟", "Flash: per-character delay"),
+                settings.FlashCharDelay);
+            settings.FlashStartDelay = ReadLyricNumber(
+                LyricFlashFormKey, "flashStartDelay",
+                L("闪烁：起始延迟", "Flash: start delay"),
+                settings.FlashStartDelay);
+            settings.FlashEase = StoredLyricValue(
+                LyricFlashFormKey, "flashEase", settings.FlashEase);
+            settings.ScaleAmplitude = ReadLyricNumber(
+                LyricScaleFormKey, "scaleAmplitude",
+                L("缩放：基础幅度", "Scale: base amplitude"),
+                settings.ScaleAmplitude);
+            settings.ScaleRestoreDelay = ReadLyricNumber(
+                LyricScaleFormKey, "scaleRestoreDelay",
+                L("缩放：恢复延迟", "Scale: restore delay"),
+                settings.ScaleRestoreDelay);
+            settings.ScaleCharDelay = ReadLyricNumber(
+                LyricScaleFormKey, "scaleCharDelay",
+                L("缩放：逐字延迟", "Scale: per-character delay"),
+                settings.ScaleCharDelay);
+            settings.ScaleStartDelay = ReadLyricNumber(
+                LyricScaleFormKey, "scaleStartDelay",
+                L("缩放：起始延迟", "Scale: start delay"),
+                settings.ScaleStartDelay);
+            settings.ScaleEase = StoredLyricValue(
+                LyricScaleFormKey, "scaleEase", settings.ScaleEase);
+            settings.MultiExitAmplitude = ReadLyricNumber(
+                LyricMultiExitFormKey, "multiExitAmplitude",
+                L("多向返回：基础幅度", "Multi return: base amplitude"),
+                settings.MultiExitAmplitude);
+            settings.MultiExitDuration = ReadLyricNumber(
+                LyricMultiExitFormKey, "multiExitDuration",
+                L("多向返回：出场时长", "Multi return: exit duration"),
+                settings.MultiExitDuration);
+            settings.MultiExitCharDelay = ReadLyricNumber(
+                LyricMultiExitFormKey, "multiExitCharDelay",
+                L("多向返回：逐字延迟", "Multi return: per-character delay"),
+                settings.MultiExitCharDelay);
+            settings.MultiExitStartDelay = ReadLyricNumber(
+                LyricMultiExitFormKey, "multiExitStartDelay",
+                L("多向返回：起始延迟", "Multi return: start delay"),
+                settings.MultiExitStartDelay);
+            settings.MultiExitEase = StoredLyricValue(
+                LyricMultiExitFormKey, "multiExitEase", settings.MultiExitEase);
+            settings.FlashExitDuration = ReadLyricNumber(
+                LyricFlashExitFormKey, "flashExitDuration",
+                L("闪烁退场：单次时长", "Flash out: duration"),
+                settings.FlashExitDuration);
+            settings.FlashExitInterval = ReadLyricNumber(
+                LyricFlashExitFormKey, "flashExitInterval",
+                L("闪烁退场：闪烁间隔", "Flash out: interval"),
+                settings.FlashExitInterval);
+            settings.FlashExitCharDelay = ReadLyricNumber(
+                LyricFlashExitFormKey, "flashExitCharDelay",
+                L("闪烁退场：逐字延迟", "Flash out: per-character delay"),
+                settings.FlashExitCharDelay);
+            settings.FlashExitStartDelay = ReadLyricNumber(
+                LyricFlashExitFormKey, "flashExitStartDelay",
+                L("闪烁退场：起始延迟", "Flash out: start delay"),
+                settings.FlashExitStartDelay);
+            settings.FlashExitEase = StoredLyricValue(
+                LyricFlashExitFormKey, "flashExitEase", settings.FlashExitEase);
+            settings.ScaleExitAmplitude = ReadLyricNumber(
+                LyricScaleExitFormKey, "scaleExitAmplitude",
+                L("缩小退场：基础幅度", "Scale down: base amplitude"),
+                settings.ScaleExitAmplitude);
+            settings.ScaleExitDuration = ReadLyricNumber(
+                LyricScaleExitFormKey, "scaleExitDuration",
+                L("缩小退场：出场时长", "Scale down: exit duration"),
+                settings.ScaleExitDuration);
+            settings.ScaleExitCharDelay = ReadLyricNumber(
+                LyricScaleExitFormKey, "scaleExitCharDelay",
+                L("缩小退场：逐字延迟", "Scale down: per-character delay"),
+                settings.ScaleExitCharDelay);
+            settings.ScaleExitStartDelay = ReadLyricNumber(
+                LyricScaleExitFormKey, "scaleExitStartDelay",
+                L("缩小退场：起始延迟", "Scale down: start delay"),
+                settings.ScaleExitStartDelay);
+            settings.ScaleExitEase = StoredLyricValue(
+                LyricScaleExitFormKey, "scaleExitEase", settings.ScaleExitEase);
+            string layoutMode = StoredLyricValue(
+                LyricLayoutFormKey, "layoutMode", "equal");
+            if (layoutMode == "glyph")
+                settings.LayoutMode = LyricLayoutMode.GlyphWidth;
+            else if (layoutMode == "equal")
+                settings.LayoutMode = LyricLayoutMode.EqualSpacing;
+            else
+                throw new FormatException(
+                    "歌词排列方式无效：“" + layoutMode + "”。");
+            settings.ImageFontFile = StoredLyricValue(
+                LyricImageFormKey, "imageFontFile", string.Empty).Trim();
+            settings.ImageOutputPrefix = StoredLyricValue(
+                LyricImageFormKey, "imageOutputPrefix", "words").Trim();
+            string exitFormKey = _formKey == LyricImageFormKey
+                ? LyricImageFormKey
+                : LyricRootFormKey;
+            settings.ExitWaitBeats = ReadLyricNumber(
+                exitFormKey, "exitWaitBeats",
+                L("出场前等待（拍）", "Wait before exit (beats)"),
+                settings.ExitWaitBeats);
+            settings.ExitEnabled = true;
+            string error;
+            if (!settings.TryValidate(out error))
+                throw new FormatException(error);
+            // The waiting time is shared by text and image lyrics. Keep both
+            // form snapshots in sync after either one is edited.
+            WriteLyricExitInputs(LyricRootFormKey, settings);
+            WriteLyricExitInputs(LyricImageFormKey, settings);
+            return settings;
+        }
+
+        private static float ReadLyricNumber(
+            string formKey,
+            string key,
+            string label,
+            float fallback)
+        {
+            string raw;
+            if (!_saved.TryGetValue(formKey + ":" + key, out raw))
+                return fallback;
+            if (string.IsNullOrWhiteSpace(raw))
+                throw new FormatException(label + "不能为空。");
+            float value;
+            if (!float.TryParse(
+                raw.Trim(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out value))
+            {
+                throw new FormatException(
+                    label + "必须是数字，当前值：“" + raw + "”。");
+            }
+            return value;
         }
 
         private static void BuildGenerateEventMenu()
@@ -211,8 +1234,8 @@ namespace AdofaiEventStudio
             AddBackButton(PanelMode.GenerateEventMenu, L("返回事件列表", "Back to event list"));
             AddHeader(L("批量生成：", "Batch Generate: ") + EventTitle(_selectedEventType));
             AddNote(L(
-                "在指定楼层生成指定次数；参数按序号计算 inc 和 random。",
-                "Generate the given count at one floor; inc and random are evaluated per index."));
+                "按表达式逐次计算生成楼层并向下取整（如 10+i、floor(sin(i))）；参数同样按序号计算。",
+                "The generation floor is evaluated per item and rounded down (for example 10+i); parameters are evaluated per index too."));
             AddInputRow(
                 "genFloor",
                 L("生成楼层", "Floor"),
@@ -257,8 +1280,8 @@ namespace AdofaiEventStudio
             AddBackButton(PanelMode.DecorationMenu, L("返回装饰列表", "Back to decoration list"));
             AddHeader(L("批量装饰：", "Batch Decorate: ") + EventTitle(_selectedEventType));
             AddNote(L(
-                "在指定楼层生成指定次数；参数表达式与批量生成相同。",
-                "Generate the given count at one floor; expressions work like Batch Generate."));
+                "生成楼层和参数均按序号计算表达式；楼层结果自动向下取整（如 10+i）。",
+                "Floor and parameters are evaluated per index; floor results are rounded down (for example 10+i)."));
             AddInputRow(
                 "decoFloor",
                 L("生成楼层", "Floor"),
@@ -284,8 +1307,8 @@ namespace AdofaiEventStudio
             AddBackButton(PanelMode.Root, L("返回", "Back"));
             AddHeader(L("推广移动装饰动画", "Propagate MoveDecorations Animation"));
             AddNote(L(
-                "复制源楼层的 MoveDecorations，仅改变标签和角度偏移。",
-                "Copies MoveDecorations from the source floor, changing only tag and angle offset."));
+                "复制源楼层的 MoveDecorations，仅改变标签和角度偏移；目标楼层支持按序号计算表达式并向下取整。",
+                "Copies MoveDecorations from the source floor, changing tag and angle offset; the target floor accepts per-index expressions rounded down."));
             AddInputRow(
                 "sourceFloor",
                 L("源楼层", "Source floor"),
@@ -575,20 +1598,24 @@ namespace AdofaiEventStudio
             CaptureInputs();
             RunTransaction("生成", delegate
             {
-                int floor = GetInt("genFloor", 0);
+                string floorExpression = GetString("genFloor", "0").Trim();
                 int count = GetInt("genCount", 1);
                 int textReadCount = GetTextReadCount();
                 if (count <= 0)
                     throw new ArgumentException("生成次数必须大于 0。");
                 EditorIntegration.ReportDiagnostic(
                     "生成类型=" + _selectedEventType +
-                    " 楼层=" + floor +
+                    " 楼层表达式=" + floorExpression +
                     " 次数=" + count);
 
                 int created = 0;
 
                 for (int i = 0; i < count; i++)
                 {
+                    int floor = NumericExpression.EvaluateFloor(
+                        floorExpression,
+                        i,
+                        count);
                     LevelEvent levelEvent = CreateEditorEvent(floor, _selectedEventType);
                     ApplyInputFields(
                         levelEvent,
@@ -610,7 +1637,7 @@ namespace AdofaiEventStudio
             CaptureInputs();
             RunTransaction("生成装饰", delegate
             {
-                int floor = GetInt("decoFloor", 0);
+                string floorExpression = GetString("decoFloor", "0").Trim();
                 int count = GetInt("decoCount", 1);
                 int textReadCount = GetTextReadCount();
                 if (count <= 0)
@@ -619,6 +1646,10 @@ namespace AdofaiEventStudio
                 int created = 0;
                 for (int i = 0; i < count; i++)
                 {
+                    int floor = NumericExpression.EvaluateFloor(
+                        floorExpression,
+                        i,
+                        count);
                     LevelEvent levelEvent = BuildGeneratedEvent(
                         GetEventInfo(_selectedEventType),
                         floor,
@@ -641,7 +1672,7 @@ namespace AdofaiEventStudio
             RunTransaction("推广", delegate
             {
                 int sourceFloor = GetInt("sourceFloor", 0);
-                int targetFloor = GetInt("targetFloor", 0);
+                string targetFloorExpression = GetString("targetFloor", "0").Trim();
                 int count = GetInt("propagateCount", 1);
                 string sourceTag = GetString("sourceTag", string.Empty).Trim();
                 string tagExpression = GetString("tagExpr", "a[1]").Trim();
@@ -669,6 +1700,10 @@ namespace AdofaiEventStudio
                 int created = 0;
                 for (int i = 0; i < count; i++)
                 {
+                    int targetFloor = NumericExpression.EvaluateFloor(
+                        targetFloorExpression,
+                        i,
+                        count);
                     string tag = EvaluateText(tagExpression, i, count, textReadCount);
                     int delta = EvaluateInt(angleExpression, i, count);
 
@@ -1665,6 +2700,66 @@ namespace AdofaiEventStudio
                 browseControl.buttonText.text = L("打开", "Open");
 
             _rows.Add(new InputRow(key, inputControl.inputField, PropertyType.String));
+        }
+
+        private static void AddFontInputRow(
+            string key,
+            string label,
+            string value)
+        {
+            ADOFAI.Property row = CreateRow(label);
+            if (row.controlContainer == null)
+            {
+                EditorIntegration.ReportStatus("字体行缺少控制容器: " + key);
+                return;
+            }
+
+            GameObject inputObject = UnityEngine.Object.Instantiate(
+                RDConstants.data.prefab_controlText);
+            inputObject.transform.SetParent(row.controlContainer, false);
+            PropertyControl_Text inputControl =
+                inputObject.GetComponent<PropertyControl_Text>();
+            if (inputControl.inputField != null)
+                inputControl.inputField.text = value ?? string.Empty;
+
+            GameObject buttonObject = UnityEngine.Object.Instantiate(
+                RDConstants.data.prefab_controlExport);
+            buttonObject.transform.SetParent(row.controlContainer, false);
+            PropertyControl_Export browseControl =
+                buttonObject.GetComponent<PropertyControl_Export>();
+            if (browseControl.exportButton != null)
+            {
+                browseControl.exportButton.onClick.RemoveAllListeners();
+                browseControl.exportButton.onClick.AddListener(delegate
+                {
+                    string picked = RDEditorUtils.ShowFileSelector(
+                        L("选择歌词字体", "Choose lyric font"),
+                        L("字体文件", "Font file"),
+                        new[] { "ttf", "otf", "ttc" },
+                        L("请先保存关卡，再选择字体。", "Save the level before choosing a font."),
+                        -1L);
+                    if (!string.IsNullOrEmpty(picked) && inputControl.inputField != null)
+                        inputControl.inputField.text = picked;
+                });
+            }
+            if (browseControl.buttonText != null)
+                browseControl.buttonText.text = L("选择", "Choose");
+
+            _rows.Add(new InputRow(key, inputControl.inputField, PropertyType.String));
+        }
+
+        private static void AddEaseInputRow(string key, string label, string value)
+        {
+            LevelEventInfo info = GetEventInfo(LevelEventType.MoveDecorations);
+            ADOFAI.PropertyInfo easeInfo;
+            if (info == null || info.propertiesInfo == null ||
+                !info.propertiesInfo.TryGetValue("ease", out easeInfo) ||
+                easeInfo == null)
+            {
+                EditorIntegration.ReportStatus("无法读取移动装饰的原生缓速选项: " + key);
+                return;
+            }
+            AddEnumInputRow(key, label, value, easeInfo);
         }
 
         private static void AddEnumInputRow(

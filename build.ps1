@@ -33,6 +33,7 @@ $references = @(
     "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
     "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
     "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Xml.dll",
+    "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Drawing.dll",
     (Join-Path $managedDir "netstandard.dll"),
     (Join-Path $managedDir "Newtonsoft.Json.dll"),
     (Join-Path $managedDir "Assembly-CSharp.dll"),
@@ -129,9 +130,82 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) {
         throw "UMM 入口测试失败，退出码: $LASTEXITCODE"
     }
+
+    $lyricTestAssembly = Join-Path $testPath "LyricAnimationTest.exe"
+    $lyricTestArguments = @(
+        "/nologo",
+        "/target:exe",
+        "/platform:anycpu",
+        "/codepage:65001",
+        "/main:AdofaiEventStudio.LyricAnimationTest",
+        "/out:$lyricTestAssembly",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
+        (Join-Path $projectDir "src\LyricAnimationSettings.cs"),
+        (Join-Path $projectDir "src\LyricAnimation.cs"),
+        (Join-Path $projectDir "src\LyricImageAnimation.cs"),
+        (Join-Path $projectDir "tests\LyricAnimationTest.cs")
+    )
+    & $csc @lyricTestArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "歌词动画测试编译失败，退出码: $LASTEXITCODE"
+    }
+    & $lyricTestAssembly
+    if ($LASTEXITCODE -ne 0) {
+        throw "歌词动画测试失败，退出码: $LASTEXITCODE"
+    }
+
+    $imageTestAssembly = Join-Path $testPath "LyricImageTest.exe"
+    $imageTestArguments = @(
+        "/nologo",
+        "/target:exe",
+        "/platform:anycpu",
+        "/codepage:65001",
+        "/main:AdofaiEventStudio.LyricImageTest",
+        "/out:$imageTestAssembly",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Drawing.dll",
+        (Join-Path $projectDir "src\LyricAnimationSettings.cs"),
+        (Join-Path $projectDir "src\LyricAnimation.cs"),
+        (Join-Path $projectDir "src\LyricImageAnimation.cs"),
+        (Join-Path $projectDir "src\LyricImageRenderer.cs"),
+        (Join-Path $projectDir "tests\LyricImageTest.cs")
+    )
+    & $csc @imageTestArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "图片歌词测试编译失败，退出码: $LASTEXITCODE"
+    }
+    & $imageTestAssembly
+    if ($LASTEXITCODE -ne 0) {
+        throw "图片歌词测试失败，退出码: $LASTEXITCODE"
+    }
+
+    $floorTestAssembly = Join-Path $testPath "FloorExpressionTest.exe"
+    $floorTestArguments = @(
+        "/nologo",
+        "/target:exe",
+        "/platform:anycpu",
+        "/codepage:65001",
+        "/main:AdofaiEventStudio.FloorExpressionTest",
+        "/out:$floorTestAssembly",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
+        (Join-Path $projectDir "src\NumericExpression.cs"),
+        (Join-Path $projectDir "tests\UnityEngineStub.cs"),
+        (Join-Path $projectDir "tests\FloorExpressionTest.cs")
+    )
+    & $csc @floorTestArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "楼层表达式测试编译失败，退出码: $LASTEXITCODE"
+    }
+    & $floorTestAssembly
+    if ($LASTEXITCODE -ne 0) {
+        throw "楼层表达式测试失败，退出码: $LASTEXITCODE"
+    }
 }
 
-$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.0.1.zip"
+$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.1.zip"
 Compress-Archive -Path (Join-Path $distDir "*") -DestinationPath $zipPath -Force
 
 Write-Host "DLL: $assemblyPath"
