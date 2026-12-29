@@ -22,11 +22,25 @@ namespace AdofaiEventStudio
                 Check("inc(1.2, 0.5)", 3, 10, 2);
                 Check("10+n", 0, 100, 110);
                 Check("10", 7, 100, 10);
+                CheckValue("polar(10, pi / 3).x", 0, 1, 5);
+                CheckValue("polar(10, pi / 3).y", 0, 1, 5 * Math.Sqrt(3));
+                CheckValue("polar(-10, pi / 3).x", 0, 1, -5);
+                CheckValue("polar(-10, pi / 3).r", 0, 1, 10);
+                CheckValue("polar(1, i * pi / 2).theta", 3, 4, -Math.PI / 2);
+                CheckValue("cartesian(3 + i, 4).x", 0, 1, 3);
+                CheckValue("cartesian(3 + i, 4).y", 0, 1, 4);
+                CheckValue("cartesian(3, 4).r + cartesian(0, 1).y", 0, 1, 6);
+                CheckValue("hypot(3 + i, 4)", 1, 1, Math.Sqrt(32));
+                CheckValue("2 * polar(3, 0).x + 1", 0, 1, 7);
 
                 CheckInvalid("1 / 0");
                 CheckInvalid("sqrt(-1)");
                 CheckInvalid("");
                 CheckInvalid("10+");
+                CheckInvalid("polar(10, 0)");
+                CheckInvalid("polar(10, 0).z");
+                CheckInvalid("polar(10)");
+                CheckInvalid("polar(10, 0)x");
 
                 Console.WriteLine("FloorExpressionTest: PASS (" + _checks + " checks)");
                 return 0;
@@ -62,6 +76,15 @@ namespace AdofaiEventStudio
             _checks++;
             if (!rejected)
                 throw new InvalidOperationException("Invalid floor expression was accepted: " + expression);
+        }
+
+        private static void CheckValue(string expression, int index, int total, double expected)
+        {
+            double actual = NumericExpression.Evaluate(expression, index, total, 0);
+            _checks++;
+            if (Math.Abs(actual - expected) > 1e-9)
+                throw new InvalidOperationException(
+                    expression + ": expected " + expected + ", got " + actual);
         }
     }
 }

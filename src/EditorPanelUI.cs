@@ -42,7 +42,8 @@ namespace AdofaiEventStudio
         LyricFlashExitForm,
         LyricScaleExitForm,
         LyricAnimationLayoutForm,
-        LyricImageForm
+        LyricImageForm,
+        TrackGeneratorForm
     }
 
     internal sealed class InputRow
@@ -50,6 +51,9 @@ namespace AdofaiEventStudio
         public string Key;
         public TMP_InputField Input;
         public PropertyType PropertyType;
+        // For advanced-filter fields the key is not part of the event's
+        // static propertiesInfo; remember its reflected CLR type instead.
+        public Type FilterFieldType;
         private Func<string> _getText;
 
         internal InputRow(string key, TMP_InputField input, PropertyType propertyType)
@@ -105,6 +109,7 @@ namespace AdofaiEventStudio
             LevelEventType.ScreenScroll,
             LevelEventType.ScreenTile,
             LevelEventType.ShakeScreen,
+            LevelEventType.Hold,
             LevelEventType.SetSpeed
         };
 
@@ -235,6 +240,9 @@ namespace AdofaiEventStudio
                 case PanelMode.LyricImageForm:
                     BuildLyricImageForm();
                     break;
+                case PanelMode.TrackGeneratorForm:
+                    BuildTrackGeneratorForm();
+                    break;
             }
         }
 
@@ -247,11 +255,168 @@ namespace AdofaiEventStudio
             AddButton(L("推广", "Propagate"), delegate { Goto(PanelMode.PropagateForm); });
             AddButton(L("批量调整", "Batch Adjust"), delegate { Goto(PanelMode.AdjustMenu); });
             AddButton(L("批量删除", "Batch Delete"), delegate { Goto(PanelMode.DeleteEventMenu); });
+            AddButton(L("轨道生成器", "Track Generator"), delegate { Goto(PanelMode.TrackGeneratorForm); });
             AddButton(L("歌词动画", "Lyric Animation"), delegate { Goto(PanelMode.LyricAnimationForm); });
             AddButton(L("图片歌词动画", "Image Lyric Animation"), delegate { Goto(PanelMode.LyricImageForm); });
+            AddButton(L("投影工具", "Rotation Projector"), OpenProjectorTool);
+            AddButton(L("函数曲线工坊", "Function Curve Studio"), OpenCurveStudioTool);
             AddNote(L(
                 "按菜单顺序选择事件类型和参数，底部按钮执行最终操作。",
                 "Follow the menus to select an event type and parameters, then run the final action."));
+        }
+
+        private static void OpenProjectorTool()
+        {
+            OpenEmbeddedTool(
+                "AdofaiEventStudio.CubeRotationProjector.html",
+                "CubeRotationProjector.html",
+                "投影工具",
+                "已在浏览器中打开投影工具。可用工具内的「打开 .adofai」载入当前关卡文件，导出后回到游戏重新打开关卡。",
+                "Opened the Rotation Projector in your browser. Use its Open .adofai button for the current chart, then reopen the exported chart in the game.");
+        }
+
+        private static void OpenCurveStudioTool()
+        {
+            OpenEmbeddedTool(
+                "AdofaiEventStudio.FunctionCurveStudio.html",
+                "FunctionCurveStudio.html",
+                "函数曲线工坊",
+                "已在浏览器中打开函数曲线工坊。可导入 .adofai，使用参数方程、贝塞尔路径和自定义缓动，导出后回到游戏重新打开关卡。",
+                "Opened the Function Curve Studio in your browser. Import a chart, use parametric, Bezier path or custom easing tools, then reopen the exported chart in the game.");
+        }
+
+        private static void OpenEmbeddedTool(
+            string resourceName,
+            string fileName,
+            string displayName,
+            string chineseStatus,
+            string englishStatus)
+        {
+            try
+            {
+                string folder = System.IO.Path.Combine(
+                    System.IO.Path.GetTempPath(), "AdofaiEventStudio");
+                System.IO.Directory.CreateDirectory(folder);
+                string file = System.IO.Path.Combine(folder, fileName);
+                using (System.IO.Stream resource =
+                    typeof(EditorPanelUI).Assembly.GetManifestResourceStream(resourceName))
+                {
+                    if (resource == null)
+                        throw new InvalidOperationException("模组内缺少工具页面: " + resourceName);
+                    using (System.IO.FileStream output = new System.IO.FileStream(
+                        file,
+                        System.IO.FileMode.Create,
+                        System.IO.FileAccess.Write,
+                        System.IO.FileShare.Read))
+                    {
+                        resource.CopyTo(output);
+                    }
+                }
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(file)
+                    {
+                        UseShellExecute = true
+                    });
+                EditorIntegration.ReportStatus(L(chineseStatus, englishStatus));
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus("无法打开" + displayName + ": " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+        }
+
+        private static void BuildTrackGeneratorForm()
+        {
+            _formKey = "track-generator";
+            int lastFloor = 0;
+            if (_editor != null && _editor.levelData != null &&
+                _editor.levelData.angleData != null &&
+                _editor.levelData.angleData.Count > 0)
+            {
+                lastFloor = _editor.levelData.angleData.Count - 1;
+            }
+            AddBackButton(PanelMode.Root, L("返回", "Back"));
+            AddHeader(L("轨道生成器", "Track Generator"));
+            AddNote(L(
+                "按角度表达式逐节生成新轨道，插入到指定楼层之后。角度单位为度；i 从 0 开始，n 为生成节数。",
+                "Generates angle-form tiles from an expression and inserts them after a floor. Angles are in degrees; i starts at 0 and n is the tile count."));
+            AddNote(L(
+                "例：i*15 每节转 15°；90*floor(i/2) 每两节转 90°；30*sin(i) 波浪轨道。角度超出 0～360 时按 360 取模。",
+                "Examples: i*15 turns 15 degrees per tile; 90*floor(i/2) turns every two tiles; 30*sin(i) gives a wave. Values outside 0-360 wrap modulo 360."));
+            AddInputRow(
+                "trackAfterFloor",
+                L("插入位置（在楼层 N 之后）", "Insert after floor N"),
+                Saved("trackAfterFloor", lastFloor.ToString(CultureInfo.InvariantCulture)),
+                PropertyType.Int);
+            AddInputRow(
+                "trackCount",
+                L("生成节数", "Tile count"),
+                Saved("trackCount", "8"),
+                PropertyType.Int);
+            AddInputRow(
+                "trackAngle",
+                L("角度表达式（度）", "Angle expression (degrees)"),
+                Saved("trackAngle", "i*15"),
+                PropertyType.String);
+            AddNote(L(
+                "新轨道从楼层 N+1 开始；原来位于 N 之后的事件和装饰会自动后移，位于 N 的事件保持附着在原楼层。新轨道本身不附带事件，可继续用批量生成制作 MoveTrack、PositionTrack 等轨道事件。操作可使用游戏原生撤销恢复。",
+                "New tiles start at floor N+1. Existing events/decorations strictly after N shift with the old tiles; events on N stay anchored. New tiles carry no events; use Batch Generate for MoveTrack, PositionTrack, etc. The insertion can be undone natively."));
+            AddButton(L("生成轨道", "Generate Track"), ExecuteTrackGeneration);
+        }
+
+        private static void ExecuteTrackGeneration()
+        {
+            CaptureInputs();
+            try
+            {
+                if (_editor == null || _editor.levelData == null)
+                    throw new InvalidOperationException("当前不在关卡编辑器中。");
+                string positionExpression = GetString("trackAfterFloor", "0").Trim();
+                string countExpression = GetString("trackCount", "8").Trim();
+                string angleExpression = GetString("trackAngle", "0").Trim();
+                int afterFloor = NumericExpression.EvaluateFloor(positionExpression, 0, 1);
+                int count = NumericExpression.EvaluateFloor(countExpression, 0, 1);
+                float[] angles = TrackGenerator.BuildAngles(angleExpression, count);
+
+                int shiftedEvents = 0;
+                int shiftedDecorations = 0;
+                EditorEventTools.ApplyTransaction(_editor, delegate
+                {
+                    List<float> angleData = _editor.levelData.angleData;
+                    TrackGenerator.InsertAngles(angleData, afterFloor, angles);
+                    shiftedEvents = TrackGenerator.ShiftFloorsAfter(
+                        _editor.events,
+                        afterFloor,
+                        count,
+                        item => item.floor,
+                        delegate(LevelEvent item, int floor) { item.floor = floor; });
+                    shiftedDecorations = TrackGenerator.ShiftFloorsAfter(
+                        _editor.decorations,
+                        afterFloor,
+                        count,
+                        item => item.floor,
+                        delegate(LevelEvent item, int floor) { item.floor = floor; });
+                    // Rebuild floors, holds and decorations from the modified
+                    // angle list. Native InsertFloatFloor does the same, but
+                    // once per tile; batch it to avoid N full rebuilds.
+                    _editor.RemakePath();
+                    EditorIntegration.ReportDiagnostic(
+                        "轨道生成 位置=" + afterFloor + " 数量=" + count +
+                        " 角度表达式=" + angleExpression +
+                        " 迁移事件=" + shiftedEvents + " 迁移装饰=" + shiftedDecorations);
+                    return count;
+                });
+                EditorIntegration.ReportStatus(
+                    "轨道生成完成：在楼层 " + afterFloor + " 后插入 " + count +
+                    " 节；后移 " + shiftedEvents + " 个事件、" + shiftedDecorations +
+                    " 个装饰（可用原生撤销恢复）。");
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus("轨道生成失败: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
         }
 
         private static void BuildLyricAnimationForm()
@@ -263,6 +428,7 @@ namespace AdofaiEventStudio
             AddNote(L(
                 "标签 /tx：1 多向、2 闪烁、3 缩放，可 + 混搭，末尾写幅度倍率。入场、出场分别调整，所有时长与等待均随 BPM 变化。",
                 "Tags /tx: 1 multi, 2 flash, 3 scale; mix with + and append amplitude. Entrance and exit are configured separately; durations and wait scale with BPM."));
+            AddButton(LyricAnimationEnabledLabel(), ToggleLyricAnimationEnabled);
             AddInputRow(
                 "exitWaitBeats",
                 L("出场前等待（拍）", "Wait before exit (beats)"),
@@ -317,6 +483,7 @@ namespace AdofaiEventStudio
                 L("输出文件夹前缀", "Output folder prefix"),
                 Saved("imageOutputPrefix", "words"),
                 PropertyType.String);
+            AddButton(LyricAnimationEnabledLabel(), ToggleLyricAnimationEnabled);
             AddInputRow(
                 "exitWaitBeats",
                 L("出场前等待（拍）", "Wait before exit (beats)"),
@@ -926,6 +1093,10 @@ namespace AdofaiEventStudio
         {
             _saved[LyricLayoutFormKey + ":layoutMode"] =
                 settings.LayoutMode == LyricLayoutMode.GlyphWidth ? "glyph" : "equal";
+            _saved[LyricRootFormKey + ":exitEnabled"] =
+                settings.ExitEnabled ? "true" : "false";
+            _saved[LyricImageFormKey + ":exitEnabled"] =
+                settings.ExitEnabled ? "true" : "false";
         }
 
         private static void WriteLyricImageInputs(LyricAnimationSettings settings)
@@ -945,6 +1116,41 @@ namespace AdofaiEventStudio
         {
             _saved[formKey + ":exitWaitBeats"] =
                 LyricFloatText(settings.ExitWaitBeats);
+        }
+
+        private static string LyricAnimationEnabledLabel()
+        {
+            bool enabled = !string.Equals(
+                StoredLyricValue(LyricRootFormKey, "exitEnabled", "true"),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
+            return enabled
+                ? L("歌词出场动画：已启用（点击关闭）", "Lyric exit animation: ON (click to turn off)")
+                : L("歌词出场动画：已关闭（点击启用）", "Lyric exit animation: OFF (click to turn on)");
+        }
+
+        private static void ToggleLyricAnimationEnabled()
+        {
+            CaptureInputs();
+            bool enabled = !string.Equals(
+                StoredLyricValue(LyricRootFormKey, "exitEnabled", "true"),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
+            string next = enabled ? "false" : "true";
+            _saved[LyricRootFormKey + ":exitEnabled"] = next;
+            _saved[LyricImageFormKey + ":exitEnabled"] = next;
+            _rows.Clear();
+            try
+            {
+                Main.SaveLyricSettings(ReadLyricSettings());
+            }
+            catch (Exception exception)
+            {
+                EditorIntegration.ReportStatus(
+                    "歌词动画开关未保存: " + exception.Message);
+                EditorIntegration.ReportException(exception);
+            }
+            Goto(_mode);
         }
 
         private static string StoredLyricValue(
@@ -1176,7 +1382,10 @@ namespace AdofaiEventStudio
                 exitFormKey, "exitWaitBeats",
                 L("出场前等待（拍）", "Wait before exit (beats)"),
                 settings.ExitWaitBeats);
-            settings.ExitEnabled = true;
+            settings.ExitEnabled = !string.Equals(
+                StoredLyricValue(LyricRootFormKey, "exitEnabled", "true"),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
             string error;
             if (!settings.TryValidate(out error))
                 throw new FormatException(error);
@@ -1253,6 +1462,8 @@ namespace AdofaiEventStudio
                 PropertyType.Int);
 
             AddParameterInputs(info);
+            if (_selectedEventType == LevelEventType.SetFilterAdvanced)
+                AddFilterPropertyInputs();
 
             AddButton(L("生成", "Generate"), ExecuteGenerate);
         }
@@ -1376,8 +1587,14 @@ namespace AdofaiEventStudio
                         Saved(propertyInfo.name, string.Empty),
                         propertyInfo.fileType);
                 }
-                else if (propertyInfo.type == PropertyType.Enum)
+                else if (propertyInfo.type == PropertyType.Enum ||
+                    (_selectedEventType == LevelEventType.SetFilterAdvanced &&
+                     propertyInfo.name == "filter"))
                 {
+                    // The native "filter" property is a plain string with
+                    // stringDropdown=true, not an enum. Route it through the
+                    // native dropdown builder explicitly instead of falling
+                    // through to a blank text input.
                     AddEnumInputRow(
                         propertyInfo.name,
                         PropertyLabel(propertyInfo),
@@ -1802,6 +2019,11 @@ namespace AdofaiEventStudio
                 }
 
                 ADOFAI.PropertyInfo propertyInfo;
+                if (row.FilterFieldType != null)
+                {
+                    ApplyFilterField(levelEvent, row, text, index, total);
+                    continue;
+                }
                 if (!info.propertiesInfo.TryGetValue(row.Key, out propertyInfo))
                     continue;
 
@@ -2442,55 +2664,7 @@ namespace AdofaiEventStudio
             int total,
             int readCount)
         {
-            string trimmed = text.Trim();
-            if (readCount <= 0)
-                return text;
-
-            StringBuilder result = new StringBuilder();
-            int position = 0;
-            int processed = 0;
-            while (processed < readCount)
-            {
-                int open = trimmed.IndexOf('[', position);
-                int close = open < 0 ? -1 : trimmed.IndexOf(']', open + 1);
-                if (open < 0 || close < open + 2)
-                    break;
-
-                result.Append(trimmed.Substring(position, open - position));
-                string expression = trimmed.Substring(open + 1, close - open - 1);
-                int start;
-                if (int.TryParse(
-                    expression,
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out start))
-                {
-                    result.Append((start + index).ToString(CultureInfo.InvariantCulture));
-                }
-                else
-                {
-                    double value = NumericExpression.Evaluate(
-                        expression,
-                        index,
-                        total,
-                        0);
-                    result.Append(FormatTextNumber(value));
-                }
-
-                position = close + 1;
-                processed++;
-            }
-
-            result.Append(trimmed.Substring(position));
-            return result.ToString();
-        }
-
-        private static string FormatTextNumber(double value)
-        {
-            double integral = Math.Truncate(value);
-            if (Math.Abs(value - integral) < 0.0000001)
-                return ((long)integral).ToString(CultureInfo.InvariantCulture);
-            return value.ToString("0.######", CultureInfo.InvariantCulture);
+            return TextTemplate.Expand(text, index, total, readCount);
         }
 
         private static string DescribeRaw(Dictionary<string, object> raw)
@@ -2641,13 +2815,13 @@ namespace AdofaiEventStudio
                 row.controlContainer.gameObject.SetActive(false);
         }
 
-        private static void AddInputRow(string key, string label, string value, PropertyType type)
+        private static InputRow AddInputRow(string key, string label, string value, PropertyType type)
         {
             ADOFAI.Property row = CreateRow(label);
             if (row.controlContainer == null)
             {
                 EditorIntegration.ReportStatus("属性行缺少控制容器: " + key);
-                return;
+                return null;
             }
             GameObject controlObject = UnityEngine.Object.Instantiate(
                 RDConstants.data.prefab_controlText);
@@ -2657,7 +2831,9 @@ namespace AdofaiEventStudio
                 controlObject.GetComponent<PropertyControl_Text>();
             if (control.inputField != null)
                 control.inputField.text = value ?? string.Empty;
-            _rows.Add(new InputRow(key, control.inputField, type));
+            InputRow inputRow = new InputRow(key, control.inputField, type);
+            _rows.Add(inputRow);
+            return inputRow;
         }
 
         private static void AddFileInputRow(
@@ -2786,41 +2962,122 @@ namespace AdofaiEventStudio
                 return;
             }
 
-            control.propertyInfo = propertyInfo;
+            // Always clone the native metadata: the clone keeps enumType for
+            // parsing, while stringDropdown forces the native toggle control
+            // to use its searchable dropdown instead of a two/three-button
+            // group. The game's own metadata object is never modified.
+            System.Reflection.MethodInfo cloneMethod = typeof(ADOFAI.PropertyInfo)
+                .GetMethod("MemberwiseClone",
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic);
+            ADOFAI.PropertyInfo displayInfo = cloneMethod == null
+                ? propertyInfo
+                : (ADOFAI.PropertyInfo)cloneMethod.Invoke(propertyInfo, null);
+            displayInfo.stringDropdown = true;
+            control.propertyInfo = displayInfo;
             control.propertiesPanel = _panel;
             control.propertyTransform = control.GetComponent<RectTransform>();
-            List<string> names = Enum.GetNames(propertyInfo.enumType).ToList();
-            string enumTypeString = propertyInfo.enumTypeString;
-            bool localizeEnumStrings = true;
-            if (propertyInfo.enumType != null &&
-                string.Equals(
-                    propertyInfo.enumType.Name,
-                    "Ease",
-                    StringComparison.OrdinalIgnoreCase))
+            bool isFilter = _selectedEventType == LevelEventType.SetFilterAdvanced &&
+                key == "filter";
+            List<string> names;
+            List<string> customLabels = null;
+            string enumTypeString = "EventStudioEnum";
+            if (isFilter)
             {
-                enumTypeString = "EventStudioEase";
-                localizeEnumStrings = false;
-                names = names
-                    .Where(x => !string.Equals(x, "Unset", StringComparison.OrdinalIgnoreCase))
-                    .Where(x => !x.StartsWith("INTERNAL_", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+                names = new List<string>();
+                customLabels = new List<string>();
+                foreach (Type filterType in typeof(CameraFilterPack_AAA_SuperComputer)
+                    .Assembly.GetTypes())
+                {
+                    if (!filterType.Name.StartsWith("CameraFilterPack_", StringComparison.Ordinal))
+                        continue;
+                    string fullName = filterType.ToString();
+                    if (ffxSetFilterAdvancedPlus.blacklistedFilterKeywords.Any(
+                        keyword => fullName.Contains(keyword)))
+                    {
+                        continue;
+                    }
+                    names.Add(fullName);
+                    string shortName = filterType.Name.Replace("CameraFilterPack_", string.Empty);
+                    customLabels.Add(shortName.Replace('_', ' '));
+                }
+                enumTypeString = "CameraFilterPack";
             }
+            else
+            {
+                names = propertyInfo.enumType == null
+                    ? new List<string>()
+                    : Enum.GetNames(propertyInfo.enumType)
+                        .Where(x => !string.IsNullOrEmpty(x))
+                        .Where(x => !string.Equals(x, "Unset", StringComparison.OrdinalIgnoreCase))
+                        .Where(x => !x.StartsWith("INTERNAL_", StringComparison.OrdinalIgnoreCase))
+                        .Distinct()
+                        .ToList();
+            }
+            // Generic dropdown fallback: never depend on a specific enum type
+            // name, localization key or ease item prefab. Raw enum names are
+            // always visible and are exactly what Enum.Parse expects.
             control.EnumSetup(
                 enumTypeString,
                 names,
-                localizeEnumStrings,
-                null,
-                propertyInfo.browsable);
+                false,
+                customLabels,
+                displayInfo.browsable);
             control.Setup(true);
 
             TweakableDropdown dropdown = control.dropdown;
-            if (!string.IsNullOrEmpty(value) && dropdown != null)
+            if (dropdown != null)
             {
-                TweakableDropdownItem match = dropdown.items.FirstOrDefault(
-                    item => item != null &&
-                        string.Equals(item.value, value, StringComparison.OrdinalIgnoreCase));
-                if (match != null)
-                    dropdown.SelectItem(match);
+                // Do not let the native inspector callback write to the game's
+                // currently selected event. TweakableDropdown.SelectItem already
+                // updates its own selection and displayed text.
+                dropdown.onValueChanged = null;
+                TweakableDropdownItem match = string.IsNullOrEmpty(value)
+                    ? null
+                    : dropdown.items.FirstOrDefault(
+                        item => item != null &&
+                            string.Equals(item.value, value, StringComparison.OrdinalIgnoreCase));
+                // Native events initialise every property from value_default.
+                // Explicitly select it when no saved/inspector value exists (or
+                // the saved value is not one of the options), so the dropdown
+                // never sits on an empty placeholder. Fall back to the first
+                // real option when the game has no usable default.
+                if (match == null && propertyInfo.value_default != null)
+                {
+                    object rawDefault = propertyInfo.value_default;
+                    string defaultText = rawDefault is string
+                        ? (string)rawDefault
+                        : (propertyInfo.enumType != null
+                            ? Enum.GetName(propertyInfo.enumType, rawDefault)
+                            : rawDefault.ToString());
+                    if (!string.IsNullOrEmpty(defaultText))
+                    {
+                        match = dropdown.items.FirstOrDefault(
+                            item => item != null &&
+                                string.Equals(item.value, defaultText, StringComparison.OrdinalIgnoreCase));
+                    }
+                }
+                if (match == null && names.Count > 0)
+                {
+                    string first = names[0];
+                    match = dropdown.items.FirstOrDefault(
+                        item => item != null &&
+                            string.Equals(item.value, first, StringComparison.OrdinalIgnoreCase));
+                }
+                dropdown.SelectItem(match);
+                if (_selectedEventType == LevelEventType.SetFilterAdvanced &&
+                    key == "filter")
+                {
+                    // The reflected parameter rows depend on this choice.
+                    // Rebuild on the next frame: destroying the dropdown from
+                    // inside its own value-changed callback would interrupt
+                    // TweakableDropdown.UpdateInputFieldText.
+                    dropdown.onValueChanged = delegate
+                    {
+                        if (_editor != null)
+                            _editor.StartCoroutine(RebuildAfterFilterChange());
+                    };
+                }
             }
 
             TMP_InputField enumInput =
@@ -2840,6 +3097,166 @@ namespace AdofaiEventStudio
                     }
                     return string.Empty;
                 }));
+        }
+
+        private static IEnumerator RebuildAfterFilterChange()
+        {
+            yield return null;
+            if (_mode == PanelMode.GenerateForm &&
+                _selectedEventType == LevelEventType.SetFilterAdvanced)
+            {
+                Rebuild();
+            }
+        }
+
+        private static string FilterKey(System.Reflection.FieldInfo field)
+        {
+            return "filter_" + field.Name;
+        }
+
+        private static string PropertyLabelText(string fieldName)
+        {
+            return (fieldName ?? string.Empty).Replace('_', ' ');
+        }
+
+        private static Type ResolveFilterType(string filterName)
+        {
+            string name = (filterName ?? string.Empty).Trim();
+            if (name.Length == 0)
+                return null;
+            Type type = Type.GetType(name + ", Assembly-CSharp-firstpass", false);
+            if (type != null)
+                return type;
+            foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType(name, false);
+                if (type != null)
+                    return type;
+            }
+            return null;
+        }
+
+        private static bool IsSupportedFilterField(Type type)
+        {
+            return type == typeof(int) || type == typeof(float) ||
+                type == typeof(Color) || type == typeof(Vector2);
+        }
+
+        private static string FormatFilterDefault(object value, Type type, string fieldName)
+        {
+            if (value == null)
+                return string.Empty;
+            if (type == typeof(int))
+                return Convert.ToInt32(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+            if (type == typeof(float))
+            {
+                // The native inspector displays non-rotation floats as
+                // percentages (for example 1 becomes 100), while rotation
+                // fields stay in degrees. Store the same display-domain value.
+                float number = Convert.ToSingle(value, CultureInfo.InvariantCulture);
+                if ((fieldName ?? string.Empty).IndexOf(
+                    "rotation", StringComparison.OrdinalIgnoreCase) < 0)
+                    number *= 100f;
+                return number.ToString("R", CultureInfo.InvariantCulture);
+            }
+            if (type == typeof(Color))
+                return ColorUtility.ToHtmlStringRGBA((Color)value);
+            if (type == typeof(Vector2))
+            {
+                Vector2 vector = (Vector2)value;
+                return vector.x.ToString("R", CultureInfo.InvariantCulture) + "," +
+                    vector.y.ToString("R", CultureInfo.InvariantCulture);
+            }
+            return string.Empty;
+        }
+
+        private static void AddFilterPropertyInputs()
+        {
+            InputRow filterRow = _rows.FirstOrDefault(x => x.Key == "filter");
+            string filterName = filterRow == null ? string.Empty : filterRow.GetText();
+            Type filterType = ResolveFilterType(filterName);
+            if (filterType == null)
+            {
+                AddNote(L(
+                    "未能识别所选滤镜的参数类型；请确认滤镜名称正确，筛选后重新选择。",
+                    "The selected filter type could not be resolved; check its name and choose it from the dropdown."));
+                return;
+            }
+
+            System.Reflection.FieldInfo[] fields = filterType.GetFields(
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+            if (fields.Length == 0)
+            {
+                AddNote(L("该滤镜没有可调整的参数。", "This filter exposes no adjustable parameters."));
+                return;
+            }
+
+            AddNote(L(
+                "高级滤镜参数（支持表达式，按生成序号计算）",
+                "Advanced filter parameters (expressions evaluated per index)"));
+            object defaults;
+            try
+            {
+                defaults = Activator.CreateInstance(filterType);
+            }
+            catch
+            {
+                defaults = null;
+            }
+
+            foreach (System.Reflection.FieldInfo field in fields)
+            {
+                if (!field.IsPublic || field.IsStatic || !IsSupportedFilterField(field.FieldType))
+                    continue;
+                string key = FilterKey(field);
+                string defaultText = FormatFilterDefault(
+                    defaults == null ? null : field.GetValue(defaults),
+                    field.FieldType,
+                    field.Name);
+                PropertyType rowType = field.FieldType == typeof(int)
+                    ? PropertyType.Int
+                    : field.FieldType == typeof(Color)
+                        ? PropertyType.Color
+                        : field.FieldType == typeof(Vector2)
+                            ? PropertyType.Vector2
+                            : PropertyType.Float;
+                InputRow row = AddInputRow(key, PropertyLabelText(field.Name), Saved(key, defaultText), rowType);
+                if (row != null)
+                    row.FilterFieldType = field.FieldType;
+            }
+        }
+
+        private static void ApplyFilterField(
+            LevelEvent levelEvent,
+            InputRow row,
+            string text,
+            int index,
+            int total)
+        {
+            Type type = row.FilterFieldType;
+            if (type == typeof(int))
+            {
+                levelEvent[row.Key] = (int)EvaluateNumber(text, index, total);
+            }
+            else if (type == typeof(float))
+            {
+                levelEvent[row.Key] = (float)EvaluateNumber(text, index, total);
+            }
+            else if (type == typeof(Color))
+            {
+                // Native Color fields store RGBA hex strings in event data.
+                levelEvent[row.Key] = EvaluateText(text, index, total, 1).Trim().TrimStart('#');
+            }
+            else if (type == typeof(Vector2))
+            {
+                string trimmed = text.Trim().Trim('[', ']', '(', ')');
+                string[] parts = trimmed.Split(',');
+                if (parts.Length != 2)
+                    throw new ArgumentException("高级滤镜的 Vector2 参数需要填写 x,y 两个值。");
+                levelEvent[row.Key] = new Vector2(
+                    (float)EvaluateNumber(parts[0].Trim(), index, total),
+                    (float)EvaluateNumber(parts[1].Trim(), index, total));
+            }
         }
 
         private static void AddColorInputRow(

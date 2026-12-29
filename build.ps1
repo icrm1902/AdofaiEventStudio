@@ -67,6 +67,17 @@ $arguments = @(
 foreach ($reference in $references) {
     $arguments += "/reference:$reference"
 }
+$embeddedPages = @(
+    @{ File = "CubeRotationProjector.html"; Resource = "AdofaiEventStudio.CubeRotationProjector.html" },
+    @{ File = "FunctionCurveStudio.html"; Resource = "AdofaiEventStudio.FunctionCurveStudio.html" }
+)
+foreach ($page in $embeddedPages) {
+    $pagePath = Join-Path $projectDir ("assets\" + $page.File)
+    if (-not (Test-Path -LiteralPath $pagePath)) {
+        throw "找不到工具页面: $pagePath"
+    }
+    $arguments += "/resource:$pagePath,$($page.Resource)"
+}
 $arguments += $sources
 
 & $csc @arguments
@@ -203,9 +214,57 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) {
         throw "楼层表达式测试失败，退出码: $LASTEXITCODE"
     }
+
+    $trackTestAssembly = Join-Path $testPath "TrackGeneratorTest.exe"
+    $trackTestArguments = @(
+        "/nologo",
+        "/target:exe",
+        "/platform:anycpu",
+        "/codepage:65001",
+        "/main:AdofaiEventStudio.TrackGeneratorTest",
+        "/out:$trackTestAssembly",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
+        (Join-Path $projectDir "src\NumericExpression.cs"),
+        (Join-Path $projectDir "tests\UnityEngineStub.cs"),
+        (Join-Path $projectDir "src\TrackGenerator.cs"),
+        (Join-Path $projectDir "tests\TrackGeneratorTest.cs")
+    )
+    & $csc @trackTestArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "轨道生成测试编译失败，退出码: $LASTEXITCODE"
+    }
+    & $trackTestAssembly
+    if ($LASTEXITCODE -ne 0) {
+        throw "轨道生成测试失败，退出码: $LASTEXITCODE"
+    }
+
+    $textTestAssembly = Join-Path $testPath "TextTemplateTest.exe"
+    $textTestArguments = @(
+        "/nologo",
+        "/target:exe",
+        "/platform:anycpu",
+        "/codepage:65001",
+        "/main:AdofaiEventStudio.TextTemplateTest",
+        "/out:$textTestAssembly",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.dll",
+        "/reference:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Core.dll",
+        (Join-Path $projectDir "src\NumericExpression.cs"),
+        (Join-Path $projectDir "tests\UnityEngineStub.cs"),
+        (Join-Path $projectDir "src\TextTemplate.cs"),
+        (Join-Path $projectDir "tests\TextTemplateTest.cs")
+    )
+    & $csc @textTestArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "文本模板测试编译失败，退出码: $LASTEXITCODE"
+    }
+    & $textTestAssembly
+    if ($LASTEXITCODE -ne 0) {
+        throw "文本模板测试失败，退出码: $LASTEXITCODE"
+    }
 }
 
-$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.1.zip"
+$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.2.1.zip"
 Compress-Archive -Path (Join-Path $distDir "*") -DestinationPath $zipPath -Force
 
 Write-Host "DLL: $assemblyPath"

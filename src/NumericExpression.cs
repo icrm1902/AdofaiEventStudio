@@ -17,6 +17,7 @@ namespace AdofaiEventStudio
         LeftParen,
         RightParen,
         Comma,
+        Dot,
         End
     }
 
@@ -62,7 +63,8 @@ namespace AdofaiEventStudio
                 { "max", (a, b) => Math.Max(a, b) },
                 { "pow", (a, b) => Math.Pow(a, b) },
                 { "mod", (a, b) => a % b },
-                { "atan2", (a, b) => Math.Atan2(a, b) }
+                { "atan2", (a, b) => Math.Atan2(a, b) },
+                { "hypot", (a, b) => Math.Sqrt(a * a + b * b) }
             };
 
         public static double Evaluate(
@@ -106,7 +108,9 @@ namespace AdofaiEventStudio
                     continue;
                 }
 
-                if (char.IsDigit(c) || c == '.')
+                if (char.IsDigit(c) ||
+                    (c == '.' && position + 1 < expression.Length &&
+                     char.IsDigit(expression[position + 1])))
                 {
                     int start = position;
                     while (position < expression.Length &&
@@ -198,6 +202,10 @@ namespace AdofaiEventStudio
                         break;
                     case ',':
                         tokens.Add(new ExpressionToken(ExpressionTokenType.Comma, ","));
+                        position++;
+                        break;
+                    case '.':
+                        tokens.Add(new ExpressionToken(ExpressionTokenType.Dot, "."));
                         position++;
                         break;
                     default:
@@ -335,6 +343,12 @@ namespace AdofaiEventStudio
                     return EvaluateRandom(tokens, ref position, index, total, current);
                 if (string.Equals(name, "inc", StringComparison.OrdinalIgnoreCase))
                     return EvaluateInc(tokens, ref position, index, total, current);
+                if (string.Equals(name, "polar", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(name, "cartesian", StringComparison.OrdinalIgnoreCase))
+                {
+                    return EvaluatePointMember(
+                        name, tokens, ref position, index, total, current);
+                }
                 if (UnaryFunctions.ContainsKey(name))
                     return EvaluateUnaryFunction(name, tokens, ref position, index, total, current);
                 if (BinaryFunctions.ContainsKey(name))
@@ -408,6 +422,55 @@ namespace AdofaiEventStudio
                 total,
                 current);
             return arguments[0] + index * arguments[1];
+        }
+
+        private static double EvaluatePointMember(
+            string name,
+            List<ExpressionToken> tokens,
+            ref int position,
+            double index,
+            double total,
+            double current)
+        {
+            double[] arguments = ParseTwoFunctionArguments(
+                name, tokens, ref position, index, total, current);
+            double x;
+            double y;
+            if (string.Equals(name, "polar", StringComparison.OrdinalIgnoreCase))
+            {
+                x = arguments[0] * Math.Cos(arguments[1]);
+                y = arguments[0] * Math.Sin(arguments[1]);
+            }
+            else
+            {
+                x = arguments[0];
+                y = arguments[1];
+            }
+
+            if (tokens[position].Type != ExpressionTokenType.Dot)
+                throw new ArgumentException(
+                    "函数 " + name + " 返回坐标点，需要在后面读取 .x、.y、.r 或 .theta。");
+            position++;
+            if (tokens[position].Type != ExpressionTokenType.Identifier)
+                throw new ArgumentException("坐标点后需要 .x、.y、.r 或 .theta。");
+            string member = tokens[position].Text;
+            position++;
+            switch (member.ToLowerInvariant())
+            {
+                case "x":
+                    return x;
+                case "y":
+                    return y;
+                case "r":
+                case "radius":
+                    return Math.Sqrt(x * x + y * y);
+                case "theta":
+                case "angle":
+                    return Math.Atan2(y, x);
+                default:
+                    throw new ArgumentException(
+                        "坐标点不支持成员 ." + member + "，可用 .x、.y、.r、.theta。");
+            }
         }
 
         private static double[] ParseTwoFunctionArguments(

@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>函数曲线工坊 · ADOFAI 事件工坊</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--card:#161d29;--card2:#1c2636;--line:#2b3a50;--text:#e7edf6;--muted:#93a4bb;--accent:#52c7ff;--accent2:#7ee787;--warn:#ffb86b;--bad:#ff7b72;--input:#0f1621}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1018,#111a27 55%,#0d1117);color:var(--text);font:14px/1.55 "Microsoft YaHei","Segoe UI",sans-serif}
+header{padding:18px 24px 8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}h1{margin:0;font-size:24px;letter-spacing:1px}.sub{color:var(--muted);font-size:13px}.badge{margin-left:auto;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--accent);font-size:12px}
+.filebar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 24px;background:#0e1621ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.filebtn{position:relative;display:inline-block;padding:7px 14px;border-radius:8px;background:var(--accent);color:#06131d;font-weight:700;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#fileInfo{color:var(--muted);font-size:13px}.filebar label.inline{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted)}.filebar input[type=number]{width:88px}
+#tabs{display:flex;gap:8px;padding:14px 24px 0;flex-wrap:wrap}.tab{border:1px solid var(--line);background:#131c29;color:var(--muted);padding:9px 18px;border-radius:10px 10px 0 0;cursor:pointer;font-size:15px;font-weight:600}.tab.active{color:#06131d;background:linear-gradient(180deg,#8ce0ff,#52c7ff);border-color:#52c7ff}
+main{padding:0 24px 40px;max-width:1500px;margin:0 auto}.panel{display:none}.panel.active{display:block}.workspace{display:grid;grid-template-columns:minmax(360px,0.9fr) minmax(420px,1.25fr);gap:16px;align-items:start}@media(max-width:1000px){.workspace{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#172131,#141c29);padding:16px;margin-top:14px}.card h2{margin:0 0 12px;font-size:16px;color:#bfeaff;letter-spacing:.5px}.card h2 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0 0}label span{display:block;margin-bottom:3px}input[type=text],input[type=number],select{width:100%;background:var(--input);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:7px 8px;font:13px/1.4 Consolas,"Microsoft YaHei",monospace;outline:none}input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px #52c7ff22}select{font-family:inherit}input:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.eqrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eqrow input{font-size:14px;color:#a8f0ff}.hint{color:var(--muted);font-size:12px;margin:8px 0 0}.hint code{color:#ffd69c;background:#0e141e;padding:1px 4px;border-radius:4px}
+fieldset{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:12px 0 0}legend{color:#bfeaff;font-size:12px;padding:0 6px}.check{display:flex;align-items:center;gap:7px;color:var(--text);font-size:13px;margin:6px 0;cursor:pointer}.check input{width:15px;height:15px;accent-color:var(--accent)}
+canvas{display:block;width:100%;height:390px;border:1px solid var(--line);border-radius:9px;background:#0a111c;touch-action:none;cursor:crosshair}.status{min-height:20px;margin-top:8px;color:var(--muted);font-size:12px}.status.err{color:var(--bad)}.status.ok{color:var(--accent2)}
+.btn{border:1px solid var(--line);background:#1d2a3d;color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font:13px "Microsoft YaHei",sans-serif;font-weight:600}.btn:hover{border-color:var(--accent)}.btn.primary{background:linear-gradient(180deg,#7ddcff,#42b9ef);color:#06131d;border-color:#54c9f7}.btn.small{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+pre{margin:12px 0 0;background:#0a1018;border:1px solid var(--line);border-radius:9px;padding:12px;max-height:300px;overflow:auto;color:#b9e7c7;font:12px/1.55 Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.section-title{font-size:13px;color:#bfeaff;margin:14px 0 0;font-weight:700}.readonly{color:#ffd69c}.ease-tools{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pv{margin-top:10px;padding:10px;border:1px solid #29425f;border-radius:9px;background:#0f1a29}.pv-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#bfeaff;font-size:13px;font-weight:700;margin-bottom:6px}.pv-title small{color:var(--muted);font-weight:400}.pv-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pv-row input[type=range]{flex:1;min-width:130px;accent-color:#ff9f6b;cursor:pointer}.pv-row select{width:auto;padding:4px 6px;font-size:12px}.pv-hud{margin-top:6px;color:#ffd0a6;font:12px/1.5 Consolas,"Microsoft YaHei",monospace;min-height:18px}.pv-hud.err{color:var(--bad)}.pv-hud b{color:#7ee787}.pv .btn{user-select:none}.pv .btn.on{background:#ff9f6b;border-color:#ff9f6b;color:#171008}
+.speed-box{margin-top:10px;padding:10px;border:1px solid #29425f;border-radius:9px;background:#0e1725}.speed-box .pv-title{margin-bottom:4px}.speed-box canvas{height:220px;margin-top:4px}.speed-box .status{min-height:18px;margin-top:4px}
+@media(max-width:1100px){.grid4{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>函数曲线工坊</h1><span class="sub">参数方程 · 贝塞尔曲线 · 自定义缓动</span><span class="badge">ADOFAI 事件工坊 · 离线单文件</span>
+</header>
+<div class="filebar">
+  <label class="filebtn">导入 .adofai<input id="fileInput" type="file" accept=".adofai,.json,application/json"></label>
+  <span id="fileInfo">尚未导入关卡；预览画布可直接使用，导出前请选择关卡文件。</span>
+  <label class="inline">参考 BPM <input id="globalBpm" type="number" step="0.01" min="1" value="120" aria-label="参考 BPM"></label>
+</div>
+<nav id="tabs">
+  <button class="tab active" data-tab="param">参数方程</button>
+  <button class="tab" data-tab="bezier">贝塞尔曲线</button>
+  <button class="tab" data-tab="easing">自定义缓动</button>
+</nav>
+<main>
+  <!-- 参数方程 -->
+  <section class="panel active" id="tab-param">
+    <div class="workspace">
+      <div class="card">
+        <h2>1 · 填写参数方程组 <small>变量为 t，角度为弧度</small></h2>
+        <div class="eqrow">
+          <label><span>x(t) =</span><input id="paramX" type="text" value="(20 + 14*t/pi) * cos(t)" spellcheck="false" autocomplete="off"></label>
+          <label><span>y(t) =</span><input id="paramY" type="text" value="(20 + 14*t/pi) * sin(t)" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div class="grid4">
+          <label><span>定义域 a</span><input id="paramA" type="number" step="0.1" value="0"></label>
+          <label><span>定义域 b</span><input id="paramB" type="number" step="0.1" value="6"></label>
+          <label><span>布点数 N</span><input id="paramN" type="number" min="2" max="5000" step="1" value="16"></label>
+          <label><span>布点方式</span><select id="paramDistribution"><option value="arcLength">弧长等分（视觉均匀）</option><option value="uniform">参数 t 等分</option></select></label>
+        </div>
+        <div class="grid4">
+          <label><span>点名前缀</span><input id="paramPrefix" type="text" value="v" maxlength="32"></label>
+          <label><span>坐标缩放 k</span><input id="paramScale" type="number" step="0.1" value="5"></label>
+          <label><span>横坐标偏移 x₀</span><input id="paramOffsetX" type="number" step="1" value="0"></label>
+          <label><span>纵坐标偏移 y₀</span><input id="paramOffsetY" type="number" step="1" value="0"></label>
+        </div>
+        <p class="hint">可用运算 <code>+ - * / ^ ( )</code> 与 <code>sin cos tan asin acos atan atan2 sqrt abs exp ln log floor ceil round min max pow hypot sign</code>；常量 <code>pi</code>、<code>e</code>。定义域用闭区间 <code>[a,b]</code>。导出映射：<code>ADO_X = k·x + x₀</code>，<code>ADO_Y = k·y + y₀</code>。若首尾坐标重合，按闭合曲线去掉重复终点。</p>
+        <p class="hint">例：<code>x=(40+8*cos(5*t))*cos(t)</code>、<code>y=(40+8*cos(5*t))*sin(t)</code>；或 <code>x=12*t*cos(t)</code>、<code>y=12*t*sin(t)</code>。</p>
+      </div>
+      <div class="card">
+        <h2>2 · 图像与布点预览</h2>
+        <canvas id="paramCanvas" aria-label="参数方程图像与布点"></canvas>
+        <div class="legend"><span><i class="dot" style="background:#52c7ff"></i>函数图像</span><span><i class="dot" style="background:#ffb86b"></i>布点（标签可改前缀）</span><span>每个点对应一个装饰位置与一条轨道楼层</span></div>
+        <div id="paramSpdEditor"></div>
+        <div class="pv" data-pv="param"><div class="pv-title">▶ 动画预览 <small>移动装饰沿图像循环；按下方帧率、总时长、每圈用时逐帧预演。滚轮可缩放图像。</small></div><div class="pv-row"><button class="btn small" id="paramPlay" aria-label="播放或暂停参数方程动画">▶ 播放</button><button class="btn small" id="paramPrev" aria-label="上一帧">◀ 上一帧</button><button class="btn small" id="paramNext" aria-label="下一帧">下一帧 ▶</button><input id="paramFrame" type="range" min="0" max="1" step="1" value="0" aria-label="预览帧"><select id="paramSpeed" aria-label="预览速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button class="btn small" id="paramResetView">重置视图</button></div><div class="pv-hud" id="paramHud" aria-live="polite"></div></div>
+        <div class="status" id="paramMsg"></div>
+      </div>
+    </div>
+    <div class="card"><h2>3 · 转换为 ADOFAI 事件</h2><div id="paramControls"></div><div class="actions"><button class="btn primary" id="paramGenerate">生成事件预览</button><button class="btn" id="paramDownload">下载新的 .adofai</button><button class="btn" id="paramCopy">复制新增事件 JSON</button></div><div class="status" id="paramOutMsg"></div><pre id="paramOutput">尚未生成。</pre></div>
+  </section>
+
+  <!-- 贝塞尔 -->
+  <section class="panel" id="tab-bezier">
+    <div class="workspace">
+      <div class="card">
+        <h2>1 · 贝塞尔曲线 <small id="bezDegreeHint">拖动控制点调整，虚线为控制多边形</small></h2>
+        <div id="bezControls" class="grid4"></div>
+        <div class="grid4" style="margin-top:6px">
+          <label><span>布点数 N</span><input id="bezierN" type="number" min="2" max="5000" step="1" value="16"></label>
+          <label><span>布点方式</span><select id="bezierDistribution"><option value="arcLength">弧长等分（视觉均匀）</option><option value="uniform">参数 u 等分</option></select></label>
+          <label><span>点名前缀</span><input id="bezierPrefix" type="text" value="v" maxlength="32"></label>
+        </div>
+        <div class="ease-tools"><button class="btn small" id="bezAdd">＋ 添加控制点</button><button class="btn small" id="bezDelete">删除选中的控制点</button><button class="btn small" id="bezReset">恢复默认曲线</button><span class="hint" style="margin:0">点击控制点后拖动或按 Delete 删除。</span></div>
+        <div class="grid4">
+          <label><span>坐标缩放 k</span><input id="bezierScale" type="number" step="0.1" value="1"></label>
+          <label><span>横坐标偏移 x₀</span><input id="bezierOffsetX" type="number" step="1" value="0"></label>
+          <label><span>纵坐标偏移 y₀</span><input id="bezierOffsetY" type="number" step="1" value="0"></label>
+        </div>
+        <p class="hint">控制点坐标为曲线自身坐标；导出同样使用 <code>ADO_X=k·x+x₀</code>、<code>ADO_Y=k·y+y₀</code>。支持任意个控制点的高次贝塞尔曲线：B(u)=Σ C(n,i)(1−u)<sup>n−i</sup>u<sup>i</sup>P<sub>i</sub>，定义域 u∈[0,1]。「添加控制点」通过升阶保持当前曲线形状；删除后按剩余控制点重新计算，至少保留 2 个。</p>
+      </div>
+      <div class="card">
+        <h2>2 · 曲线、控制点与布点</h2>
+        <canvas id="bezCanvas" tabindex="0" aria-label="贝塞尔曲线编辑与布点"></canvas>
+        <div class="legend"><span><i class="dot" style="background:#52c7ff"></i>贝塞尔曲线</span><span><i class="dot" style="background:#7ee787"></i>控制点（可添加、拖动、删除）</span><span><i class="dot" style="background:#ffb86b"></i>布点</span></div>
+        <div id="bezierSpdEditor"></div>
+        <div class="pv" data-pv="bezier"><div class="pv-title">▶ 动画预览 <small>移动装饰沿曲线循环；按下方帧率、总时长、每圈用时逐帧预演。滚轮可缩放图像。</small></div><div class="pv-row"><button class="btn small" id="bezierPlay" aria-label="播放或暂停贝塞尔动画">▶ 播放</button><button class="btn small" id="bezierPrev" aria-label="上一帧">◀ 上一帧</button><button class="btn small" id="bezierNext" aria-label="下一帧">下一帧 ▶</button><input id="bezierFrame" type="range" min="0" max="1" step="1" value="0" aria-label="预览帧"><select id="bezierSpeed" aria-label="预览速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button class="btn small" id="bezierResetView">重置视图</button></div><div class="pv-hud" id="bezierHud" aria-live="polite"></div></div>
+        <div class="status" id="bezMsg"></div>
+      </div>
+    </div>
+    <div class="card"><h2>3 · 转换为 ADOFAI 事件</h2><div id="bezControls2"></div><div class="actions"><button class="btn primary" id="bezGenerate">生成事件预览</button><button class="btn" id="bezDownload">下载新的 .adofai</button><button class="btn" id="bezCopy">复制新增事件 JSON</button></div><div class="status" id="bezOutMsg"></div><pre id="bezOutput">尚未生成。</pre></div>
+  </section>
+
+  <!-- 缓动 -->
+  <section class="panel" id="tab-easing">
+    <div class="workspace">
+      <div class="card">
+        <h2>1 · 自定义缓动曲线 <small>横轴：归一化时间 x；纵轴：缓动进度 y</small></h2>
+        <canvas id="easeCanvas" tabindex="0" aria-label="自定义缓动曲线编辑器"></canvas>
+        <div class="ease-tools"><button class="btn small" id="easeAddPoint">在最大空隙中添加中间点</button><button class="btn small" id="easeDeletePoint">删除选中的中间点</button><button class="btn small" id="easeReset">恢复默认 S 形</button><span class="hint" style="margin:0">拖动绿色中间点调整；双击画布也可在该位置加点。</span></div>
+        <div class="pv" data-pv="easing"><div class="pv-title">▶ 缓动动画预览 <small>播放头逐帧沿缓动曲线前进，并显示进度与实际属性值。</small></div><div class="pv-row"><button class="btn small" id="easingPlay" aria-label="播放或暂停缓动预览">▶ 播放</button><button class="btn small" id="easingPrev" aria-label="上一帧">◀ 上一帧</button><button class="btn small" id="easingNext" aria-label="下一帧">下一帧 ▶</button><input id="easingFrame" type="range" min="0" max="1" step="1" value="0" aria-label="预览帧"><select id="easingSpeed" aria-label="预览速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div><div class="pv-hud" id="easingHud" aria-live="polite"></div></div>
+        <div class="status" id="easeCurveMsg"></div>
+        <p class="hint">首尾点固定为 (0,0)、(1,1)，中间点横坐标保持递增、纵坐标允许越界以制作回弹。曲线使用保形分段三次 Hermite（PCHIP）插值。生成时按帧率离散采样为 Linear 帧事件，采样越密过渡越平滑。</p>
+      </div>
+      <div class="card">
+        <h2>2 · 目标与初末值</h2>
+        <div class="grid">
+          <label><span>目标事件</span><select id="easeTarget"><option value="deco">移动装饰 MoveDecorations</option><option value="camera">移动摄像头 MoveCamera</option></select></label>
+          <label><span>动画属性</span><select id="easeProperty"></select></label>
+          <label id="easeTagWrap"><span>装饰 tag</span><input id="easeTag" type="text" value="curve1"></label>
+          <label><span>锚点楼层 floor</span><input id="easeFloor" type="number" min="0" max="999999" step="1" value="0"></label>
+          <label><span>帧率 fps（1–240）</span><input id="easeFps" type="number" min="1" max="240" step="1" value="30"></label>
+          <label><span>动画总时长（秒）</span><input id="easeDuration" type="number" min="0.02" step="0.1" value="2"></label>
+          <label><span id="easeStartXLabel">初始值 X / 标量</span><input id="easeStartX" type="number" step="0.1" value="0"></label>
+          <label><span id="easeEndXLabel">末尾值 X / 标量</span><input id="easeEndX" type="number" step="0.1" value="100"></label>
+          <label class="ease-vec"><span>初始值 Y</span><input id="easeStartY" type="number" step="0.1" value="0"></label>
+          <label class="ease-vec"><span>末尾值 Y</span><input id="easeEndY" type="number" step="0.1" value="100"></label>
+        </div>
+        <p class="hint" id="easePropertyHint"></p>
+        <p class="hint">PositionTrack 直接写入每帧目标坐标；MoveDecorations 使用 <code>angleOffset = 帧序号 × (BPM×3/fps)</code> 串起逐帧状态；MoveCamera 的未选属性使用中性初值。生成前请确认已有对应 tag 的装饰（或先在曲线工具中生成）。</p>
+      </div>
+    </div>
+    <div class="card"><h2>3 · 转换为 ADOFAI 事件</h2><div class="actions" style="margin-top:0"><button class="btn primary" id="easeGenerate">生成事件预览</button><button class="btn" id="easeDownload">下载新的 .adofai</button><button class="btn" id="easeCopy">复制新增事件 JSON</button></div><div class="status" id="easeOutMsg"></div><pre id="easeOutput">尚未生成。</pre></div>
+  </section>
+</main>
+<script>
+(function(){
+'use strict';
+const $=function(id){return document.getElementById(id);};
+const MAX_FLOOR=999999,MAX_FPS=240,MAX_POINTS=5000,MAX_EVENTS=200000;
+const state={root:null,fileName:'',bpm:120};
+const last={param:null,bezier:null,easing:null};
+const clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+function adoRound(v,d){d=d===undefined?6:d;if(!Number.isFinite(v))throw new Error('结果不是有限数值');const p=Math.pow(10,d),r=Math.round((v+(v>=0?1:-1)*1e-12)*p)/p;return Object.is(r,-0)?0:r;}
+function clone(v){return JSON.parse(JSON.stringify(v));}
+function setMsg(id,text,kind){const e=$(id);e.textContent=text||'';e.className='status'+(kind?' '+kind:'');}
+function numInput(id,label){const raw=$(id).value.trim();if(raw==='')throw new Error(label+' 不能为空');const v=Number(raw);if(!Number.isFinite(v))throw new Error(label+' 必须是有限数值');return v;}
+function intInput(id,label,min,max){const v=numInput(id,label);if(!Number.isInteger(v)||v<min||v>max)throw new Error(label+' 必须是 '+min+'～'+max+' 的整数');return v;}
+function baseFileName(){return (state.fileName||'level.adofai').replace(/\.adofai$/i,'');}
+
+/* ---------- 数学表达式与采样 ---------- */
+function compileExpression(source,name){
+  let s=String(source||'').trim().replace(/π/g,'pi');
+  if(!s)throw new Error(name+' 不能为空');
+  if(!/^[0-9A-Za-z_+\-*/%^().,\s]+$/.test(s))throw new Error(name+' 含有不支持的字符');
+  if(/[A-Za-z_]\w*\s*\(/.test(s)){const bad=s.match(/[A-Za-z_]\w*\s*\(/g)||[];const allowed=/^(sin|cos|tan|asin|acos|atan|atan2|abs|sqrt|exp|ln|log|log2|floor|ceil|round|min|max|pow|hypot|sign|sinh|cosh|tanh|cbrt)\($/i;for(const b of bad){if(!allowed.test(b.replace(/\s+/g,'')))throw new Error(name+' 使用了不支持的函数 '+b.replace(/\s+/g,''));}}
+  const js=s.replace(/\^/g,'**');
+  let fn;
+  try{fn=new Function('t','const pi=Math.PI,e=Math.E,ln=Math.log,log=Math.log10,log2=Math.log2;with(Math){return ('+js+');}');}catch(err){throw new Error(name+' 语法错误：'+err.message);}
+  return function(t){const v=Number(fn(t));if(!Number.isFinite(v))throw new Error(name+' 在 t='+t+' 处不是有限数值，请检查定义域');return v;};
+}
+function createSampler(raw,a,b){
+  if(!(b>a))throw new Error('定义域需要满足 b > a');
+  const r=function(t){const p=raw(t);if(!Number.isFinite(p[0])||!Number.isFinite(p[1]))throw new Error('t='+t+' 处坐标不是有限数值');return p;};
+  const first=r(a),lastP=r(b);
+  const closed=Math.hypot(first[0]-lastP[0],first[1]-lastP[1])<1e-10;
+  let arc=null;
+  function buildArc(){
+    if(arc)return arc;
+    const count=16384,ts=new Float64Array(count+1),ss=new Float64Array(count+1);let prev=r(a);ts[0]=a;ss[0]=0;
+    for(let i=1;i<=count;i++){const t=a+(b-a)*i/count,p=r(t);ts[i]=t;ss[i]=ss[i-1]+Math.hypot(p[0]-prev[0],p[1]-prev[1]);prev=p;}
+    arc={ts:ts,ss:ss,total:ss[count]};return arc;
+  }
+  function tOfDistance(d){
+    const table=buildArc();if(table.total<=0)return a;
+    if(d<=0)return a;if(d>=table.total)return b;
+    let lo=0,hi=table.ts.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(table.ss[mid]<=d)lo=mid;else hi=mid;}
+    const span=table.ss[hi]-table.ss[lo];const f=span>0?(d-table.ss[lo])/span:0;return table.ts[lo]+(table.ts[hi]-table.ts[lo])*f;
+  }
+  function points(n,distribution){
+    if(!Number.isInteger(n)||n<2||n>MAX_POINTS)throw new Error('布点数必须是 2～'+MAX_POINTS+' 的整数');
+    const out=[];
+    if(distribution==='arcLength'){
+      const table=buildArc();
+      if(table.total<=0)throw new Error('曲线总弧长为 0，无法按弧长布点');
+      for(let i=0;i<n;i++){const ratio=closed?i/n:i/(n-1);out.push(r(tOfDistance(ratio*table.total)));}
+    }else{
+      for(let i=0;i<n;i++){const ratio=closed?i/n:i/(n-1);out.push(r(a+(b-a)*ratio));}
+    }
+    return out;
+  }
+  function tAtPhase(phase,distribution){
+    phase=phase-Math.floor(phase);if(phase<0)phase+=1;
+    if(distribution==='arcLength'){const table=buildArc();if(table.total<=0)return a;return tOfDistance(phase*table.total);}
+    return a+phase*(b-a);
+  }
+  function plot(count){const out=[];for(let i=0;i<=count;i++){const t=a+(b-a)*i/count;out.push(r(t));}return out;}
+  return {raw:r,a:a,b:b,closed:closed,points:points,tAtPhase:tAtPhase,plot:plot};
+}
+
+/* ---------- Canvas 基础 ---------- */
+function canvasCtx(canvas,w,h){
+  const dpr=window.devicePixelRatio||1;const ww=Math.max(1,Math.round(w*dpr)),hh=Math.max(1,Math.round(h*dpr));
+  if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}
+  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return ctx;
+}
+function niceBounds(points,pad){
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  points.forEach(function(p){if(p[0]<minX)minX=p[0];if(p[0]>maxX)maxX=p[0];if(p[1]<minY)minY=p[1];if(p[1]>maxY)maxY=p[1];});
+  if(!Number.isFinite(minX)){minX=-1;maxX=1;minY=-1;maxY=1;}
+  let dx=maxX-minX,dy=maxY-minY;if(dx<1e-9){minX-=1;maxX+=1;dx=2;}if(dy<1e-9){minY-=1;maxY+=1;dy=2;}
+  return {minX:minX,maxX:maxX,minY:minY,maxY:maxY};
+}
+function viewFromParams(v,w,h){return {scale:v.scale,cx:v.cx,cy:v.cy,toScreen:function(p){return [w/2+(p[0]-v.cx)*v.scale,h/2-(p[1]-v.cy)*v.scale];}};}
+function viewFor(bounds,w,h,pad){const dx=bounds.maxX-bounds.minX,dy=bounds.maxY-bounds.minY;const scale=Math.min((w-2*pad)/dx,(h-2*pad)/dy);const cx=(bounds.minX+bounds.maxX)/2,cy=(bounds.minY+bounds.maxY)/2;return viewFromParams({scale:scale,cx:cx,cy:cy},w,h);}
+function drawGrid(ctx,w,h,view,step){
+  const left=view.toScreen([view.cx-w/(2*view.scale),0])[0],right=w;
+  const top=0,bottom=h;ctx.save();ctx.strokeStyle='#1b2a3d';ctx.lineWidth=1;
+  const xmin=view.cx-w/(2*view.scale),xmax=view.cx+w/(2*view.scale),ymin=view.cy-h/(2*view.scale),ymax=view.cy+h/(2*view.scale);
+  let st=step||1;while((xmax-xmin)/st>18)st*=2;while((xmax-xmin)/st<5)st/=2;
+  for(let x=Math.ceil(xmin/st)*st;x<=xmax;x+=st){const sx=view.toScreen([x,0])[0];ctx.beginPath();ctx.moveTo(sx,top);ctx.lineTo(sx,bottom);ctx.stroke();}
+  for(let y=Math.ceil(ymin/st)*st;y<=ymax;y+=st){const sy=view.toScreen([0,y])[1];ctx.beginPath();ctx.moveTo(left,sy);ctx.lineTo(right,sy);ctx.stroke();}
+  ctx.strokeStyle='#3a506b';ctx.lineWidth=1.2;const o=view.toScreen([0,0]);
+  if(o[0]>=0&&o[0]<=w){ctx.beginPath();ctx.moveTo(o[0],0);ctx.lineTo(o[0],h);ctx.stroke();}
+  if(o[1]>=0&&o[1]<=h){ctx.beginPath();ctx.moveTo(0,o[1]);ctx.lineTo(w,o[1]);ctx.stroke();}
+  ctx.restore();
+}
+function drawMarkers(ctx,canvas,view,points,prefix,color){
+  ctx.save();ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';
+  points.forEach(function(p,i){const s=view.toScreen(p);ctx.fillStyle=color;ctx.beginPath();ctx.arc(s[0],s[1],6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#0a111c';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe0b0';ctx.fillText(prefix+(i+1),s[0]+9,s[1]-9);});
+  ctx.restore();
+}
+
+/* ---------- ADOFAI 导入 / 导出公共部分 ---------- */
+function defaultDecoration(){
+ return {floor:0,eventType:'AddDecoration',decorationImage:'',tag:'',position:[0,0],relativeTo:'Tile',stickToFloor:false,pivotOffset:[0,0],rotation:0,lockRotation:false,scale:[100,100],lockScale:false,tile:[1,1],color:'ffffff',opacity:100,depth:-1,syncFloorDepth:false,parallax:[0,0],parallaxOffset:[0,0],imageSmoothing:true,blendMode:'None',maskingType:'None',maskingTarget:'',useMaskingDepth:false,maskingFrontDepth:-1,maskingBackDepth:-1,hitbox:'None',hitboxTriggerType:'Once',hitboxRepeatInterval:1000,hitboxEventTag:'',hitboxDetectTarget:'Planet',hitboxTargetPlanet:'Any',hitboxDecoTag:'',failHitboxType:'Box',failHitboxScale:[100,100],failHitboxOffset:[0,0],failHitboxRotation:0,components:''};
+}
+function importText(text,name){
+ let obj;try{obj=JSON.parse(text);}catch(err){throw new Error('不是有效的 JSON：'+err.message);}
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))throw new Error('关卡根节点必须是对象');
+ if(!obj.settings||typeof obj.settings!=='object')throw new Error('缺少 settings，可能不是 .adofai 关卡');
+ if(!Array.isArray(obj.angleData)&&!Array.isArray(obj.pathData))throw new Error('缺少 angleData / pathData，可能不是 .adofai 关卡');
+ if(obj.actions!==undefined&&!Array.isArray(obj.actions))throw new Error('actions 必须是数组');if(obj.decorations!==undefined&&!Array.isArray(obj.decorations))throw new Error('decorations 必须是数组');
+ state.root=obj;state.fileName=name||'level.adofai';const bpm=Number(obj.settings.bpm);state.bpm=Number.isFinite(bpm)&&bpm>0?bpm:120;$('globalBpm').value=state.bpm;
+ const tiles=Array.isArray(obj.angleData)?obj.angleData.length:obj.pathData.length;
+ $('fileInfo').textContent='已导入 '+state.fileName+' · BPM '+state.bpm+' · 方块 '+tiles+' · 动作 '+((obj.actions||[]).length)+' · 装饰 '+((obj.decorations||[]).length);
+ refreshDelayLabels();
+}
+function requireRoot(){if(!state.root)throw new Error('请先在顶部导入 .adofai 关卡文件');return state.root;}
+function getBpm(){const v=Number($('globalBpm').value);if(!Number.isFinite(v)||v<=0)throw new Error('参考 BPM 必须是正数');return v;}
+function mappingFrom(prefix){
+ return {scale:numInput(prefix+'Scale','坐标缩放 k'),offsetX:numInput(prefix+'OffsetX','横坐标偏移 x₀'),offsetY:numInput(prefix+'OffsetY','纵坐标偏移 y₀')};
+}
+function mapPoint(p,m){return [adoRound(p[0]*m.scale+m.offsetX,6),adoRound(p[1]*m.scale+m.offsetY,6)];}
+function decorationTemplate(root){const list=Array.isArray(root.decorations)?root.decorations:[];const src=list.find(function(d){return d&&d.eventType==='AddDecoration';});return src?clone(src):defaultDecoration();}
+function sortActions(list){return list.map(function(e,i){return {e:e,i:i};}).sort(function(a,b){const fa=a.e&&Number.isFinite(Number(a.e.floor))?Number(a.e.floor):0,fb=b.e&&Number.isFinite(Number(b.e.floor))?Number(b.e.floor):0;return fa-fb||a.i-b.i;}).map(function(x){return x.e;});}
+function readPrefix(prefix){const v=$(prefix+'Prefix').value.trim();if(!v)throw new Error('点名前缀不能为空');if(v.length>32)throw new Error('点名前缀不能超过32个字符');return v;}
+
+function pathControlsHtml(p){
+ return '<div class="grid4">'+'<label><span>锚点楼层 floor</span><input id="'+p+'Floor" type="number" min="0" max="999999" step="1" value="0"></label>'+'<label><span>帧率 fps（1–240）</span><input id="'+p+'Fps" type="number" min="1" max="240" step="1" value="30"></label>'+'<label><span>动画总时长（秒）</span><input id="'+p+'Duration" type="number" min="0.02" step="0.1" value="2"></label>'+'<label><span>每圈用时（秒）</span><input id="'+p+'Cycle" type="number" min="0.02" step="0.1" value="2"></label>'+'</div>'
+ +'<fieldset><legend>输出转换</legend><div class="grid">'
+ +'<label class="check"><input id="'+p+'Move" type="checkbox" checked><span>移动装饰：沿完整曲线循环到动画结束</span></label>'
+ +'<label class="check"><input id="'+p+'Track" type="checkbox" checked><span>位置轨道：每个布点一条，占连续楼层</span></label>'
+ +'<label class="check"><input id="'+p+'Decos" type="checkbox" checked><span>布点装饰：仅按布点位置生成 AddDecoration</span></label>'
+ +'<label class="check"><input id="'+p+'Replace" type="checkbox" checked><span>替换同名移动事件 / 同名布点装饰</span></label>'
+ +'</div><div class="grid"><label><span>移动目标 tag（多个用逗号分隔）</span><input id="'+p+'MoveTags" type="text" value="curve1"></label><label class="check" style="margin-top:24px"><input id="'+p+'AutoTarget" type="checkbox"><span>为移动标签补一个装饰（可选）</span></label></div></fieldset>'
+ +'<fieldset><legend>装饰参数 · 图片 / 偏移位置 / 大小 / 平行视差</legend><div class="grid4">'
+ +'<label><span>图片文件 decorationImage</span><input id="'+p+'Image" type="text" value="circle.png"></label>'
+ +'<label><span>位置偏移 X</span><input id="'+p+'DecoX" type="number" step="1" value="0"></label><label><span>位置偏移 Y</span><input id="'+p+'DecoY" type="number" step="1" value="0"></label>'
+ +'<label><span>大小 scale X（%）</span><input id="'+p+'ScaleX" type="number" step="1" value="100"></label><label><span>大小 scale Y（%）</span><input id="'+p+'ScaleY" type="number" step="1" value="100"></label>'
+ +'<label><span>平行视差 parallax X</span><input id="'+p+'ParX" type="number" step="1" value="0"></label><label><span>平行视差 parallax Y</span><input id="'+p+'ParY" type="number" step="1" value="0"></label>'
+ +'</div><p class="hint">生成装饰的最终位置 = 映射后的布点 + 位置偏移。图片填写关卡文件夹内的文件路径；视差 parallax 数值越大，远近移动越明显。移动轨迹事件使用映射后的坐标本身。</p></fieldset>'
+ +'<p class="hint" id="'+p+'DelayInfo"></p>';
+}
+function readPathOptions(p){
+ const opt={};
+ opt.floor=intInput(p+'Floor','锚点楼层 floor',0,MAX_FLOOR);opt.fps=intInput(p+'Fps','帧率 fps',1,MAX_FPS);opt.duration=numInput(p+'Duration','动画总时长');opt.cycle=numInput(p+'Cycle','每圈用时');
+ if(opt.duration<0.01||opt.duration>3600)throw new Error('动画总时长需要在 0.01～3600 秒之间');if(opt.cycle<=0)throw new Error('每圈用时必须大于 0');if(opt.duration<opt.cycle-1e-9)throw new Error('动画总时长不能小于每圈用时，否则运动尚未走完一整圈就结束');
+ opt.move=$(p+'Move').checked;opt.track=$(p+'Track').checked;opt.decos=$(p+'Decos').checked;opt.autoTarget=$(p+'AutoTarget').checked;opt.replace=$(p+'Replace').checked;
+ if(!opt.move&&!opt.track&&!opt.decos)throw new Error('至少勾选一种输出转换');
+ opt.tags=[];if(opt.move||opt.autoTarget){$(p+'MoveTags').value.split(/[,，、\s]+/).forEach(function(t){t=t.trim();if(t&&opt.tags.indexOf(t)<0){opt.tags.push(t);}});if(!opt.tags.length&&(opt.move||opt.autoTarget))throw new Error('移动目标 tag 不能为空');}
+ opt.image=$(p+'Image').value.trim();opt.decoX=numInput(p+'DecoX','位置偏移 X');opt.decoY=numInput(p+'DecoY','位置偏移 Y');opt.scaleX=numInput(p+'ScaleX','大小 scale X');opt.scaleY=numInput(p+'ScaleY','大小 scale Y');opt.parX=numInput(p+'ParX','视差 parallax X');opt.parY=numInput(p+'ParY','视差 parallax Y');
+ if(opt.scaleX<=0||opt.scaleY<=0)throw new Error('装饰大小 scale 必须大于 0');if((opt.decos||opt.autoTarget)&&!opt.image)throw new Error('生成装饰需要填写图片文件 decorationImage');
+ opt.prefix=readPrefix(p);opt.map=mappingFrom(p);opt.bpm=getBpm();opt.delay=opt.bpm*3/opt.fps;return opt;
+}
+function refreshDelayLabels(){['param','bezier'].forEach(function(p){const e=$(p+'DelayInfo');if(!e)return;const fps=Number($(p+'Fps').value),bpm=Number($('globalBpm').value);e.textContent=Number.isFinite(fps)&&fps>0&&Number.isFinite(bpm)?'每帧 angleOffset 增量 Δ = BPM×3÷fps = '+adoRound(bpm*3/fps,6)+'°；采样帧数 = round(总时长×fps)+1。':'请填写有效的 BPM 与帧率。';});}
+function makeDecoration(template,opt,floor,tag,pos,image,scaleX,scaleY,parX,parY){
+ const d=template?clone(template):defaultDecoration();d.floor=floor;d.eventType='AddDecoration';d.tag=tag;d.decorationImage=image;d.position=[adoRound(pos[0],6),adoRound(pos[1],6)];d.relativeTo='Tile';d.pivotOffset=[0,0];d.rotation=0;d.scale=[scaleX,scaleY];d.parallax=[parX,parY];d.parallaxOffset=[0,0];d.color='ffffff';d.opacity=100;d.depth=-1;return d;
+}
+function buildPathResult(prefix,sampler,rawPoints,distribution){
+ const root=requireRoot(),opt=readPathOptions(prefix);const mapped=rawPoints.map(function(p){return mapPoint(p,opt.map);});
+ const frames=Math.max(1,Math.round(opt.duration*opt.fps));const eventCount=(opt.move?opt.tags.length*(frames+1):0)+(opt.track?rawPoints.length:0);if(eventCount>MAX_EVENTS)throw new Error('预计事件数 '+eventCount+' 超过上限 '+MAX_EVENTS+'，请减少布点、标签或时长');
+  let actions=Array.isArray(root.actions)?root.actions.slice():[],decos=Array.isArray(root.decorations)?root.decorations.slice():[];const newActions=[],newDecos=[];const template=decorationTemplate(root);const profile=opt.move?getSpeedProfile(prefix):null;
+ if(opt.track){if(opt.floor+rawPoints.length-1>MAX_FLOOR)throw new Error('位置轨道从 floor '+opt.floor+' 连续占用 '+rawPoints.length+' 个楼层，超过最大值 '+MAX_FLOOR);mapped.forEach(function(pt,i){newActions.push({floor:opt.floor+i,eventType:'PositionTrack',positionOffset:[pt[0],pt[1]],relativeTo:[0,'ThisTile'],justThisTile:true,editorOnly:false});});}
+ if(opt.decos){const tagSet=new Set();mapped.forEach(function(pt,i){const tag=opt.prefix+(i+1);tagSet.add(tag);newDecos.push(makeDecoration(template,opt,opt.floor,tag,[pt[0]+opt.decoX,pt[1]+opt.decoY],opt.image,opt.scaleX,opt.scaleY,opt.parX,opt.parY));});if(opt.replace)decos=decos.filter(function(d){return !(d&&d.eventType==='AddDecoration'&&tagSet.has(String(d.tag||'').trim()));});}
+ if(opt.move){
+   if(opt.autoTarget){
+     const existing=new Set(decos.concat(newDecos).filter(function(d){return d&&d.eventType==='AddDecoration';}).map(function(d){return String(d.tag||'');}));
+     const generated=new Set();
+     opt.tags.forEach(function(tag){
+       if(!existing.has(tag)){
+         newDecos.push(makeDecoration(template,opt,opt.floor,tag,[mapped[0][0]+opt.decoX,mapped[0][1]+opt.decoY],opt.image,opt.scaleX,opt.scaleY,opt.parX,opt.parY));
+         generated.add(tag);
+       }
+     });
+     if(opt.replace&&generated.size){
+       decos=decos.filter(function(d){return !(d&&d.eventType==='AddDecoration'&&generated.has(String(d.tag||'').trim()));});
+     }
+   }
+   const tagSet=new Set(opt.tags);if(opt.replace)actions=actions.filter(function(e){return !(e&&e.eventType==='MoveDecorations'&&tagSet.has(String(e.tag||'').trim()));});
+   for(let i=0;i<=frames;i++){const time=i===frames?opt.duration:i/opt.fps;const phase=(time/opt.cycle)%1;const progress=profile.progressAt(phase);const t=sampler.tAtPhase(progress,distribution);const p=mapPoint(sampler.raw(t),opt.map);opt.tags.forEach(function(tag){newActions.push({floor:opt.floor,eventType:'MoveDecorations',duration:0,tag:tag,positionOffset:[p[0],p[1]],parallaxOffset:[null,null],angleOffset:adoRound(i*opt.delay,6),ease:'Linear',eventTag:''});});}
+ }
+ const out=clone(root);out.actions=sortActions(actions.concat(newActions));out.decorations=decos.concat(newDecos);
+ return {root:out,opt:opt,frames:frames,newActions:newActions,newDecos:newDecos,speedProfile:profile,summary:'已生成：MoveDecorations '+newActions.filter(function(e){return e.eventType==='MoveDecorations';}).length+' 条，PositionTrack '+newActions.filter(function(e){return e.eventType==='PositionTrack';}).length+' 条，AddDecoration '+newDecos.length+' 个；采样 '+(frames+1)+' 帧，每圈 '+opt.cycle+' 秒，Δ='+adoRound(opt.delay,6)+'°。'+(profile?' 本路径使用 '+profile.points.length+' 个速度关键帧，曲线每圈重复并按积分分配路径进度。':'')};
+}
+function showPathResult(prefix,result){
+ const msgId=prefix==='bezier'?'bezOutMsg':prefix+'OutMsg',outputId=prefix==='bezier'?'bezOutput':prefix+'Output';
+ setMsg(msgId,(state.fileName?'目标：'+state.fileName+'。':'')+result.summary,'ok');
+ const sampleA=result.newActions.slice(0,32).map(function(e){return e.eventType==='MoveDecorations'?{floor:e.floor,eventType:e.eventType,tag:e.tag,positionOffset:e.positionOffset,angleOffset:e.angleOffset,ease:e.ease}:e;});
+ const sampleD=result.newDecos.slice(0,12);
+ $(outputId).textContent=result.summary+'\n关卡保持原有 actions / decorations 顺序，新增动作按 floor 稳定排序。\n\n'+JSON.stringify({actions:result.newActions.length>32?sampleA.concat([{__省略__:result.newActions.length-32+' 条，下载文件查看全部'}]):result.newActions,decorations:result.newDecos.length>12?sampleD.concat([{__省略__:result.newDecos.length-12+' 个，下载文件查看全部'}]):result.newDecos},null,2);
+}
+function downloadRoot(root,suffix){const blob=new Blob([JSON.stringify(root,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=baseFileName()+'-'+suffix+'.adofai';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},3000);}
+function copyText(text,msgId){function fallback(){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();return ok;}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){setMsg(msgId,'已复制到剪贴板。','ok');},function(){setMsg(msgId,fallback()?'已复制到剪贴板。':'复制失败，请手动选择文本。','ok');});}else setMsg(msgId,fallback()?'已复制到剪贴板。':'复制失败，请手动选择文本。','ok');}
+
+/* ---------- 参数方程 ---------- */
+const paramState={sampler:null,points:[],prefix:'v',ok:false,view:null,baseView:null,customView:null,cache:null};
+function renderParam(){
+ const canvas=$('paramCanvas'),rect=canvas.getBoundingClientRect();const w=Math.max(300,rect.width),h=Math.max(250,rect.height);const ctx=canvasCtx(canvas,w,h);
+ try{
+   const fx=compileExpression($('paramX').value,'x(t)'),fy=compileExpression($('paramY').value,'y(t)');const a=numInput('paramA','定义域 a'),b=numInput('paramB','定义域 b');const n=intInput('paramN','布点数 N',2,MAX_POINTS);const prefix=readPrefix('param');const dist=$('paramDistribution').value;
+   const sampler=createSampler(function(t){return [fx(t),fy(t)];},a,b);const points=sampler.points(n,dist);const plot=sampler.plot(600);const auto=viewFor(niceBounds(plot),w,h,46);
+   paramState.baseView={scale:auto.scale,cx:auto.cx,cy:auto.cy};const view=paramState.customView?viewFromParams(paramState.customView,w,h):auto;
+   drawGrid(ctx,w,h,view,10);ctx.save();ctx.strokeStyle='#52c7ff';ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();plot.forEach(function(p,i){const s=view.toScreen(p);if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);});ctx.stroke();ctx.restore();
+   drawMarkers(ctx,canvas,view,points,prefix,'#ffb86b');
+    paramState.sampler=sampler;paramState.points=points;paramState.prefix=prefix;paramState.view=view;paramState.ok=true;cacheBase('param');
+   setMsg('paramMsg','已绘制 '+n+' 个布点：'+prefix+'1 … '+prefix+n+(sampler.closed?' · 闭合曲线（末尾重复点已省略）':'')+' · '+(dist==='arcLength'?'弧长等分':'参数等分')+((a===b)?'。':'。'),'ok');
+   paintPreviewFrame('param');
+ }catch(err){paramState.ok=false;paramState.view=null;paramState.cache=null;ctx.fillStyle='#93a4bb';ctx.font='14px Microsoft YaHei';ctx.fillText('图像暂时无法绘制',18,32);ctx.fillStyle='#ff9b93';ctx.fillText(err.message,18,56);setMsg('paramMsg',err.message,'err');paintPreviewFrame('param');}
+}
+function generatePath(prefix){
+ try{
+   let sampler,points,dist,kind;
+   if(prefix==='param'){if(!paramState.ok)renderParam();if(!paramState.ok)throw new Error('请先修正参数方程输入');sampler=paramState.sampler;points=paramState.points;dist=$('paramDistribution').value;kind='parametric';}
+   else{if(!bezState.ok)renderBezier();if(!bezState.ok)throw new Error('请先修正贝塞尔控制点');sampler=bezState.sampler;points=bezState.marks;dist=$('bezierDistribution').value;kind='bezier';}
+   const result=buildPathResult(prefix,sampler,points,dist);last[prefix]=result;showPathResult(prefix,result);
+ }catch(err){console.error(err&&err.stack||err);const msgId=prefix==='bezier'?'bezOutMsg':prefix+'OutMsg',outputId=prefix==='bezier'?'bezOutput':prefix+'Output';last[prefix]=null;setMsg(msgId,err.message,'err');$(outputId).textContent='尚未生成：'+err.message;}
+}
+function bindPath(prefix){
+ $('paramControls').innerHTML=pathControlsHtml('param');$('bezControls2').innerHTML=pathControlsHtml('bezier');
+ $('paramGenerate').addEventListener('click',function(){generatePath('param');});$('bezGenerate').addEventListener('click',function(){generatePath('bezier');});
+ $('paramDownload').addEventListener('click',function(){generatePath('param');if(last.param){downloadRoot(last.param.root,'parametric');setMsg('paramOutMsg',last.param.summary+' 已下载。','ok');}});
+ $('bezDownload').addEventListener('click',function(){generatePath('bezier');if(last.bezier){downloadRoot(last.bezier.root,'bezier');setMsg('bezOutMsg',last.bezier.summary+' 已下载。','ok');}});
+ $('paramCopy').addEventListener('click',function(){generatePath('param');if(last.param)copyText(JSON.stringify({actions:last.param.newActions,decorations:last.param.newDecos},null,2),'paramOutMsg');});
+ $('bezCopy').addEventListener('click',function(){generatePath('bezier');if(last.bezier)copyText(JSON.stringify({actions:last.bezier.newActions,decorations:last.bezier.newDecos},null,2),'bezOutMsg');});
+}
+
+/* ---------- 贝塞尔曲线（任意控制点数） ---------- */
+const DEFAULT_BEZ=[{x:-160,y:0},{x:-60,y:180},{x:60,y:-180},{x:160,y:0}];const MAX_BEZ_POINTS=32;const bezState={points:DEFAULT_BEZ.map(function(p){return {x:p.x,y:p.y};}),sampler:null,marks:[],prefix:'v',ok:false,view:null,baseView:null,customView:null,cache:null,selected:-1};
+function bezierRaw(points,t){
+  const degree=points.length-1;if(degree<1)throw new Error('贝塞尔曲线至少需要 2 个控制点');
+  let x=0,y=0,binomial=1;
+  for(let i=0;i<=degree;i++){
+    if(i>0)binomial=binomial*(degree-i+1)/i;
+    const weight=binomial*Math.pow(t,i)*Math.pow(1-t,degree-i);
+    x+=weight*points[i].x;y+=weight*points[i].y;
+  }
+  return [x,y];
+}
+// Degree elevation: the new higher-degree control polygon traces exactly
+// the same curve, so adding a point never changes the current shape.
+function elevateBezier(points){
+  const oldDegree=points.length-1,newDegree=oldDegree+1,out=[];
+  for(let i=0;i<=newDegree;i++){
+    const a=i/newDegree,prev=i>0?points[i-1]:{x:0,y:0},next=i<points.length?points[i]:{x:0,y:0};
+    out.push({x:a*prev.x+(1-a)*next.x,y:a*prev.y+(1-a)*next.y});
+  }
+  return out;
+}
+function renderBezControls(){
+  let html='';bezState.points.forEach(function(p,i){html+='<label><span>P'+i+' x</span><input data-bez-index="'+i+'" data-bez-axis="x" id="bezP'+i+'x" type="number" step="1" value="'+adoRound(p.x,4)+'"></label><label><span>P'+i+' y</span><input data-bez-index="'+i+'" data-bez-axis="y" id="bezP'+i+'y" type="number" step="1" value="'+adoRound(p.y,4)+'"></label>';});$('bezControls').innerHTML=html;
+  const hint=$('bezDegreeHint');if(hint)hint.textContent='当前 '+(bezState.points.length-1)+' 次贝塞尔 · '+bezState.points.length+' 个控制点；拖动调整，虚线为控制多边形';
+}
+function syncBezInputs(){bezState.points.forEach(function(p,i){const ix=$('bezP'+i+'x'),iy=$('bezP'+i+'y');if(ix)ix.value=adoRound(p.x,4);if(iy)iy.value=adoRound(p.y,4);});}
+function addBezierPoint(){
+  if(bezState.points.length>=MAX_BEZ_POINTS){setMsg('bezMsg','控制点最多 '+MAX_BEZ_POINTS+' 个。','err');return false;}
+  bezState.points=elevateBezier(bezState.points);bezState.selected=-1;renderBezControls();renderBezier();return true;
+}
+function deleteBezierPoint(){
+  const index=bezState.selected;
+  if(index<0||index>=bezState.points.length){setMsg('bezMsg','请先点击选中要删除的控制点。','err');return false;}
+  if(bezState.points.length<=2){setMsg('bezMsg','贝塞尔曲线至少需要保留 2 个控制点；可点击「恢复默认曲线」。','err');return false;}
+  bezState.points.splice(index,1);bezState.selected=-1;renderBezControls();renderBezier();return true;
+}
+function resetBezierPoints(){
+  bezState.points=DEFAULT_BEZ.map(function(p){return {x:p.x,y:p.y};});bezState.selected=-1;renderBezControls();renderBezier();
+}
+function renderBezier(){
+ const canvas=$('bezCanvas'),rect=canvas.getBoundingClientRect();const w=Math.max(300,rect.width),h=Math.max(250,rect.height);const ctx=canvasCtx(canvas,w,h);
+ try{
+   const pts=bezState.points.map(function(p,i){const x=Number($('bezP'+i+'x').value),y=Number($('bezP'+i+'y').value);if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error('控制点 P'+i+' 需要两个有限数值');return {x:x,y:y};});bezState.points=pts;
+   const n=intInput('bezierN','布点数 N',2,MAX_POINTS);const prefix=readPrefix('bezier');const dist=$('bezierDistribution').value;const sampler=createSampler(function(t){return bezierRaw(pts,t);},0,1);const marks=sampler.points(n,dist);const plot=sampler.plot(360);
+    const auto=viewFor(niceBounds(plot.concat(pts)),w,h,52);bezState.baseView={scale:auto.scale,cx:auto.cx,cy:auto.cy};const view=bezState.customView?viewFromParams(bezState.customView,w,h):auto;bezState.view=view;
+   drawGrid(ctx,w,h,view,10);ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#53748e';ctx.lineWidth=1.3;ctx.beginPath();pts.forEach(function(p,i){const s=view.toScreen([p.x,p.y]);if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);});ctx.stroke();ctx.restore();
+   ctx.save();ctx.strokeStyle='#52c7ff';ctx.lineWidth=2.5;ctx.beginPath();plot.forEach(function(p,i){const s=view.toScreen(p);if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);});ctx.stroke();ctx.restore();
+   drawMarkers(ctx,canvas,view,marks,prefix,'#ffb86b');
+   ctx.save();ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';pts.forEach(function(p,i){const s=view.toScreen([p.x,p.y]);ctx.fillStyle=i===bezState.selected?'#ffd166':'#7ee787';ctx.beginPath();ctx.rect(s[0]-6,s[1]-6,12,12);ctx.fill();ctx.strokeStyle='#08111a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#c8ffe0';ctx.fillText('P'+i,s[0]+9,s[1]-9);});ctx.restore();
+     bezState.sampler=sampler;bezState.marks=marks;bezState.prefix=prefix;bezState.ok=true;cacheBase('bezier');setMsg('bezMsg','已布点 '+n+' 个：'+prefix+'1 … '+prefix+n+' · '+(dist==='arcLength'?'弧长等分':'参数等分')+'。共 '+(pts.length-1)+' 次贝塞尔 / '+pts.length+' 个控制点，可实时调整。','ok');paintPreviewFrame('bezier');
+  }catch(err){bezState.ok=false;bezState.view=null;bezState.cache=null;ctx.fillStyle='#93a4bb';ctx.font='14px Microsoft YaHei';ctx.fillText('曲线暂时无法绘制',18,32);ctx.fillStyle='#ff9b93';ctx.fillText(err.message,18,56);setMsg('bezMsg',err.message,'err');paintPreviewFrame('bezier');}
+}
+function bindBezier(){
+ renderBezControls();
+ $('bezControls').addEventListener('input',function(ev){if(ev.target&&ev.target.dataset&&ev.target.dataset.bezAxis)renderBezier();});
+ $('bezAdd').addEventListener('click',addBezierPoint);$('bezDelete').addEventListener('click',deleteBezierPoint);$('bezReset').addEventListener('click',resetBezierPoints);
+ const canvas=$('bezCanvas');let drag=-1;
+ function worldFromEvent(ev){const rect=canvas.getBoundingClientRect(),v=bezState.view;return {sx:ev.clientX-rect.left,sy:ev.clientY-rect.top,wx:v.cx+(ev.clientX-rect.left-rect.width/2)/v.scale,wy:v.cy-(ev.clientY-rect.top-rect.height/2)/v.scale};}
+ canvas.addEventListener('pointerdown',function(ev){if(!bezState.view)return;const p=worldFromEvent(ev);let best=-1,bestD=16;bezState.points.forEach(function(pt,i){const s=bezState.view.toScreen([pt.x,pt.y]);const dd=Math.hypot(s[0]-p.sx,s[1]-p.sy);if(dd<bestD){bestD=dd;best=i;}});bezState.selected=best;if(best>=0){drag=best;canvas.setPointerCapture(ev.pointerId);ev.preventDefault();}canvas.focus();renderBezier();});
+ canvas.addEventListener('pointermove',function(ev){if(drag<0)return;const p=worldFromEvent(ev);const q=bezState.points[drag];q.x=adoRound(clamp(p.wx,-100000,100000),4);q.y=adoRound(clamp(p.wy,-100000,100000),4);syncBezInputs();renderBezier();});
+ function end(ev){if(drag>=0){drag=-1;try{canvas.releasePointerCapture(ev.pointerId);}catch(e){}}}
+ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+ canvas.addEventListener('keydown',function(ev){if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();deleteBezierPoint();}});
+}
+
+/* ---------- 自定义缓动 ---------- */
+const easeState={pts:[{x:0,y:0},{x:1/3,y:0.15},{x:2/3,y:0.85},{x:1,y:1}],selected:-1,view:null};
+function easeSlopes(p){const n=p.length,h=[],d=[],m=new Array(n);for(let i=0;i<n-1;i++){h[i]=p[i+1].x-p[i].x;if(!(h[i]>0))throw new Error('缓动点的横坐标必须严格递增');d[i]=(p[i+1].y-p[i].y)/h[i];}if(n===2){m[0]=d[0];m[1]=d[0];return m;}function edge(h0,h1,d0,d1){let v=((2*h0+h1)*d0-h0*d1)/(h0+h1);if(v*d0<=0)v=0;else if(d0*d1<=0&&Math.abs(v)>3*Math.abs(d0))v=3*d0;return v;}m[0]=edge(h[0],h[1],d[0],d[1]);m[n-1]=edge(h[n-2],h[n-3],d[n-2],d[n-3]);for(let i=1;i<n-1;i++){if(d[i-1]*d[i]<=0)m[i]=0;else{const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]);}}return m;}
+function evalEaseAt(pts,m,x){if(x<=0)return pts[0].y;if(x>=1)return pts[pts.length-1].y;let i=0;while(i<pts.length-2&&x>pts[i+1].x)i++;const h=pts[i+1].x-pts[i].x,t=(x-pts[i].x)/h,t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*pts[i].y+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*pts[i+1].y+(t3-t2)*h*m[i+1];}
+function evalEase(x){const pts=easeState.pts.slice().sort(function(a,b){return a.x-b.x;});return evalEaseAt(pts,easeSlopes(pts),clamp(x,0,1));}
+function easeVerticalRange(){let lo=Math.min(0,1),hi=Math.max(0,1);easeState.pts.forEach(function(p){lo=Math.min(lo,p.y);hi=Math.max(hi,p.y);});lo=Math.max(-1,lo-0.12);hi=Math.min(2,hi+0.12);return {lo:lo,hi:hi};}
+function makeEaseView(w,h){const pad=38,yr=easeVerticalRange(),pw=w-2*pad,ph=h-2*pad;return {pad:pad,pw:pw,ph:ph,lo:yr.lo,hi:yr.hi,toScreen:function(p){const px=Array.isArray(p)?p[0]:p.x,py=Array.isArray(p)?p[1]:p.y;return [pad+px*pw,h-pad-(py-yr.lo)/(yr.hi-yr.lo)*ph];},fromScreen:function(sx,sy){return {x:(sx-pad)/pw,y:yr.lo+(h-pad-sy)/ph*(yr.hi-yr.lo)};}};}
+function renderEase(){
+ const canvas=$('easeCanvas'),rect=canvas.getBoundingClientRect();const w=Math.max(300,rect.width),h=Math.max(250,rect.height);const ctx=canvasCtx(canvas,w,h);
+ const pts=easeState.pts,view=makeEaseView(w,h);easeState.view=view;
+ const x0=view.toScreen([0,0]),x1=view.toScreen([1,1]);
+ ctx.save();ctx.fillStyle='#0a111c';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#1b2a3d';ctx.lineWidth=1;for(let i=0;i<=8;i++){const sx=view.pad+view.pw*i/8;ctx.beginPath();ctx.moveTo(sx,view.pad);ctx.lineTo(sx,h-view.pad);ctx.stroke();const sy=view.pad+view.ph*i/8;ctx.beginPath();ctx.moveTo(view.pad,sy);ctx.lineTo(w-view.pad,sy);ctx.stroke();}
+ ctx.strokeStyle='#34516d';ctx.lineWidth=1.4;ctx.strokeRect(view.pad,view.pad,view.pw,view.ph);ctx.setLineDash([5,5]);ctx.strokeStyle='#3d5d77';ctx.beginPath();ctx.moveTo(x0[0],x0[1]);ctx.lineTo(x1[0],x1[1]);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#93a4bb';ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';ctx.fillText('时间 x',w-view.pad-46,h-14);ctx.fillText('1',w-view.pad-4,h-view.pad+16);ctx.fillText('0',view.pad-12,h-view.pad+16);ctx.fillText('1',view.pad-16,view.pad+4);ctx.fillText('缓动进度 y',view.pad-8,16);
+ let m;try{m=easeSlopes(pts);}catch(err){ctx.restore();setMsg('easeCurveMsg',err.message,'err');$('easingHud').className='pv-hud err';$('easingHud').textContent='缓动预览：'+err.message;return;}
+ ctx.strokeStyle='#52c7ff';ctx.lineWidth=2.8;ctx.beginPath();for(let i=0;i<=420;i++){const x=i/420,y=evalEaseAt(pts,m,x),s=view.toScreen([x,y]);if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);}ctx.stroke();
+ pts.forEach(function(p,i){const s=view.toScreen([p.x,p.y]);const fixed=i===0||i===pts.length-1;ctx.beginPath();ctx.arc(s[0],s[1],fixed?6:7,0,Math.PI*2);ctx.fillStyle=i===easeState.selected?'#ffd166':fixed?'#52c7ff':'#7ee787';ctx.fill();ctx.strokeStyle='#07101a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#cfe4f5';ctx.fillText('('+adoRound(p.x,3)+', '+adoRound(p.y,3)+')',s[0]+11,s[1]-10);});
+ ctx.restore();setMsg('easeCurveMsg','当前 '+pts.length+' 个点（含固定首尾）。'+(easeState.selected>0&&easeState.selected<pts.length-1?' 已选中第 '+easeState.selected+' 个中间点，可拖动或删除。':''),'ok');
+ updateEasePreview(ctx,w,h,view,pts,m);
+}
+function resetEasePoints(){easeState.pts=[{x:0,y:0},{x:1/3,y:0.15},{x:2/3,y:0.85},{x:1,y:1}];easeState.selected=-1;renderEase();}
+function bindEase(){
+ const canvas=$('easeCanvas');let drag=-1;
+ function local(ev){const r=canvas.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top];}
+ function nearest(sx,sy,maxDist){if(!easeState.view)return -1;let best=-1,bd=maxDist||13;easeState.pts.forEach(function(p,i){if(i===0||i===easeState.pts.length-1)return;const s=easeState.view.toScreen(p);const dd=Math.hypot(s[0]-sx,s[1]-sy);if(dd<bd){bd=dd;best=i;}});return best;}
+ function addAt(sx,sy){const v=easeState.view;if(!v)return;if(sx<v.pad||sx>v.pad+v.pw||sy<v.pad||sy>v.pad+v.ph)return;const p=v.fromScreen(sx,sy);const x=clamp(p.x,0.005,0.995);if(easeState.pts.some(function(q){return Math.abs(q.x-x)<0.01;}))return;const y=clamp(p.y,-1,2);easeState.pts.push({x:x,y:y});easeState.pts.sort(function(a,b){return a.x-b.x;});easeState.selected=easeState.pts.findIndex(function(q){return q.x===x;});renderEase();}
+ canvas.addEventListener('pointerdown',function(ev){const pos=local(ev);const idx=nearest(pos[0],pos[1]);easeState.selected=idx;if(idx>=0){drag=idx;canvas.setPointerCapture(ev.pointerId);ev.preventDefault();}renderEase();});
+ canvas.addEventListener('pointermove',function(ev){if(drag<0)return;const v=easeState.view,pos=local(ev),p=v.fromScreen(pos[0],pos[1]);const lo=easeState.pts[drag-1].x+0.002,hi=easeState.pts[drag+1].x-0.002;easeState.pts[drag].x=clamp(p.x,lo,hi);easeState.pts[drag].y=clamp(p.y,-1,2);renderEase();});
+ function end(ev){if(drag>=0){drag=-1;try{canvas.releasePointerCapture(ev.pointerId);}catch(e){}}}
+ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+ canvas.addEventListener('dblclick',function(ev){const pos=local(ev);addAt(pos[0],pos[1]);});
+ canvas.addEventListener('keydown',function(ev){if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();$('easeDeletePoint').click();}});
+ $('easeAddPoint').addEventListener('click',function(){const pts=easeState.pts;let a=pts[0],b=pts[1],gap=0;for(let i=0;i<pts.length-1;i++){const g=pts[i+1].x-pts[i].x;if(g>gap){gap=g;a=pts[i];b=pts[i+1];}}const x=(a.x+b.x)/2,y=evalEase(x);pts.push({x:x,y:y});pts.sort(function(p,q){return p.x-q.x;});easeState.selected=pts.findIndex(function(p){return p.x===x;});renderEase();});
+ $('easeDeletePoint').addEventListener('click',function(){const i=easeState.selected;if(i<=0||i>=easeState.pts.length-1){setMsg('easeCurveMsg','请先选中一个绿色的中间点。','err');return;}easeState.pts.splice(i,1);easeState.selected=-1;renderEase();});
+ $('easeReset').addEventListener('click',resetEasePoints);
+}
+
+/* ---------- 路径移动：速度关键帧曲线 ---------- */
+const SPD_MAX=4,SPEED_KEYS_MAX=32,SPEED_SAMPLES=1024;
+const speedStates={param:{pts:[{x:0,y:1},{x:1,y:1}],selected:-1,view:null},bezier:{pts:[{x:0,y:1},{x:1,y:1}],selected:-1,view:null}};
+const speedCache={param:null,bezier:null};
+function speedEditorHtml(p){
+ return '<div class="speed-box"><div class="pv-title">↗ 移动速度关键帧曲线 <small>横轴为单圈归一化时间，纵轴为相对速度倍率（0–4×）；曲线每圈重复，按速度积分分配路径进度。</small></div>'
+  +'<canvas id="'+p+'SpdCanvas" class="speed-canvas" tabindex="0" aria-label="'+(p==='param'?'参数方程':'贝塞尔曲线')+'移动速度关键帧曲线"></canvas>'
+  +'<div class="ease-tools"><button class="btn small" id="'+p+'SpdAdd">＋ 添加速度关键帧</button><button class="btn small" id="'+p+'SpdDelete">删除选中的关键帧</button><button class="btn small" id="'+p+'SpdReset">恢复匀速 1×</button><span class="hint" style="margin:0">拖动首尾端点上下调起止速度，拖动绿色中间点调时间和速度；双击画布加点。纵轴倍率为相对值：每圈自动归一化，平均仍恰好走完整条路径一圈；绝对快慢由「每圈用时」决定。</span></div>'
+  +'<div class="status" id="'+p+'SpdMsg"></div></div>';
+}
+function compileSpeedPoints(points){
+ const pts=points.map(function(p){return {x:Number(p.x),y:Number(p.y)};}).sort(function(a,b){return a.x-b.x});
+ if(pts.length<2||pts.length>SPEED_KEYS_MAX)throw new Error('速度关键帧数量需要在 2～'+SPEED_KEYS_MAX+' 个之间');
+ if(Math.abs(pts[0].x)>1e-12||Math.abs(pts[pts.length-1].x-1)>1e-12)throw new Error('速度曲线的首尾必须固定在单圈时间 0 和 1');
+ pts.forEach(function(p){if(!Number.isFinite(p.x)||!Number.isFinite(p.y))throw new Error('速度关键帧需要有限数值');if(p.y<0||p.y>SPD_MAX)throw new Error('速度倍率需要在 0～'+SPD_MAX+'× 之间');});
+ const m=easeSlopes(pts),n=pts.length,prefix=new Array(n).fill(0);
+ for(let i=0;i<n-1;i++){const h=pts[i+1].x-pts[i].x;const area=h*((pts[i].y+pts[i+1].y)/2+h*(m[i]-m[i+1])/12);prefix[i+1]=prefix[i]+Math.max(0,area);}
+ const total=prefix[n-1];if(!(total>1e-12))throw new Error('速度倍率不能整圈都为 0，否则移动点无法前进');
+ function areaAt(x){
+  x=clamp(x,0,1);let i=0;while(i<n-2&&x>pts[i+1].x)i++;const h=pts[i+1].x-pts[i].x,T=clamp((x-pts[i].x)/h,0,1);
+  const T2=T*T,T3=T2*T,T4=T3*T;
+  const F00=0.5*T4-T3+T,F10=0.25*T4-(2/3)*T3+0.5*T2,F01=-0.5*T4+T3,F11=0.25*T4-(1/3)*T3;
+  return prefix[i]+h*(pts[i].y*F00+h*m[i]*F10+pts[i+1].y*F01+h*m[i+1]*F11);
+ }
+ const table=new Float64Array(SPEED_SAMPLES+1);table[0]=0;table[SPEED_SAMPLES]=1;
+ for(let j=1;j<SPEED_SAMPLES;j++){
+  const target=total*j/SPEED_SAMPLES;let lo=0,hi=1;
+  for(let k=0;k<32;k++){const mid=(lo+hi)/2;if(areaAt(mid)<target)lo=mid;else hi=mid;}
+  table[j]=(lo+hi)/2;
+ }
+ return {points:pts,slopes:m,totalArea:total,
+  speedAt:function(x){return evalEaseAt(pts,m,clamp(x,0,1));},
+  progressAt:function(phase){phase=clamp(phase,0,1);const pos=phase*SPEED_SAMPLES,i=Math.min(SPEED_SAMPLES-1,Math.floor(pos)),f=pos-i;return table[i]+(table[i+1]-table[i])*f;}
+ };
+}
+function getSpeedProfile(prefix){if(!speedCache[prefix])speedCache[prefix]=compileSpeedPoints(speedStates[prefix].pts);return speedCache[prefix];}
+function renderSpeed(prefix){
+ const st=speedStates[prefix],canvas=$(prefix+'SpdCanvas');if(!canvas)return;
+ speedCache[prefix]=null;
+ const rect=canvas.getBoundingClientRect(),w=Math.max(300,rect.width),h=Math.max(180,rect.height||220),ctx=canvasCtx(canvas,w,h);
+ const padL=44,padR=18,padT=20,padB=30,pw=w-padL-padR,ph=h-padT-padB;
+ const view={padL:padL,padR:padR,padT:padT,padB:padB,pw:pw,ph:ph,w:w,h:h,toScreen:function(x,y){return [padL+clamp(x,0,1)*pw,padT+(1-clamp(y,0,SPD_MAX)/SPD_MAX)*ph];},fromScreen:function(sx,sy){return {x:clamp((sx-padL)/pw,0,1),y:clamp((1-(sy-padT)/ph)*SPD_MAX,0,SPD_MAX)};}};
+ st.view=view;
+ ctx.save();ctx.fillStyle='#0a111c';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#1b2a3d';ctx.lineWidth=1;
+ for(let i=0;i<=8;i++){const sx=padL+pw*i/8;ctx.beginPath();ctx.moveTo(sx,padT);ctx.lineTo(sx,padT+ph);ctx.stroke();}
+ for(let v=0;v<=SPD_MAX;v++){const sy=padT+(1-v/SPD_MAX)*ph;ctx.beginPath();ctx.moveTo(padL,sy);ctx.lineTo(padL+pw,sy);ctx.stroke();}
+ ctx.strokeStyle='#34516d';ctx.lineWidth=1.4;ctx.strokeRect(padL,padT,pw,ph);
+ // 1× 是相对基准，虚线表示不调整速度时的匀速参考。
+ const baseY=view.toScreen(0,1)[1];ctx.setLineDash([5,5]);ctx.strokeStyle='#3d6a88';ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(padL+pw,baseY);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#93a4bb';ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';
+ ctx.fillText('速度倍率 ×',padL,14);ctx.fillText('单圈时间进度',w-padR-82,h-9);
+ for(let v=0;v<=SPD_MAX;v++){const sy=padT+(1-v/SPD_MAX)*ph;ctx.fillText(v+'×',padL-29,sy+4);}
+ for(let i=0;i<=4;i++){const x=i/4,sx=padL+pw*x;ctx.fillText(x===0?'0':x===1?'1':x.toFixed(2),sx-(x===0?0:x===1?6:10),h-12);}
+ let m=null;try{m=easeSlopes(st.pts);}catch(err){ctx.restore();setMsg(prefix+'SpdMsg','速度曲线错误：'+err.message,'err');return;}
+ ctx.strokeStyle='#52c7ff';ctx.lineWidth=2.8;ctx.beginPath();
+ for(let i=0;i<=320;i++){const x=i/320,y=evalEaseAt(st.pts,m,x),s=view.toScreen(x,y);if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);}
+ ctx.stroke();
+ ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';
+ st.pts.forEach(function(p,i){
+  const s=view.toScreen(p.x,p.y),fixed=i===0||i===st.pts.length-1;
+  ctx.beginPath();ctx.arc(s[0],s[1],fixed?6:7,0,Math.PI*2);ctx.fillStyle=i===st.selected?'#ffd166':fixed?'#ff9f6b':'#7ee787';ctx.fill();ctx.strokeStyle='#07101a';ctx.lineWidth=2;ctx.stroke();
+  const label='('+adoRound(p.x,3)+', '+p.y.toFixed(2)+'×)';const right=s[0]>w-110;ctx.fillStyle='#cfe4f5';ctx.textAlign=right?'right':'left';ctx.fillText(label,s[0]+(right?-11:11),Math.max(12,s[1]-10));ctx.textAlign='left';
+ });
+ ctx.restore();
+ try{getSpeedProfile(prefix);setMsg(prefix+'SpdMsg','当前 '+st.pts.length+' 个速度关键帧（含固定首尾）。'+(st.selected>0&&st.selected<st.pts.length-1?' 已选中第 '+st.selected+' 个中间关键帧，可拖动或删除。':'')+' 曲线每圈重复，首尾速度可上下拖动，平均每圈仍走完整条路径。','ok');}
+ catch(err){setMsg(prefix+'SpdMsg','速度曲线错误：'+err.message,'err');}
+}
+function addSpeedPoint(prefix){
+ const st=speedStates[prefix];if(st.pts.length>=SPEED_KEYS_MAX){setMsg(prefix+'SpdMsg','速度关键帧最多 '+SPEED_KEYS_MAX+' 个。','err');return false;}
+ let a=st.pts[0],b=st.pts[1],gap=0;for(let i=0;i<st.pts.length-1;i++){const g=st.pts[i+1].x-st.pts[i].x;if(g>gap){gap=g;a=st.pts[i];b=st.pts[i+1];}}
+ const x=(a.x+b.x)/2,y=clamp(evalEaseAt(st.pts,easeSlopes(st.pts),x),0,SPD_MAX);st.pts.push({x:x,y:y});st.pts.sort(function(p,q){return p.x-q.x});st.selected=st.pts.findIndex(function(p){return p.x===x});renderSpeed(prefix);paintPreviewFrame(prefix);return true;
+}
+function deleteSpeedPoint(prefix){
+ const st=speedStates[prefix],i=st.selected;if(i<=0||i>=st.pts.length-1){setMsg(prefix+'SpdMsg','请先点击选中一个绿色的中间速度关键帧；首尾端点不能删除，但可上下拖动调整速度。','err');return false;}
+ st.pts.splice(i,1);st.selected=-1;renderSpeed(prefix);paintPreviewFrame(prefix);return true;
+}
+function resetSpeedCurve(prefix){const st=speedStates[prefix];st.pts=[{x:0,y:1},{x:1,y:1}];st.selected=-1;renderSpeed(prefix);paintPreviewFrame(prefix);}
+function bindSpeedEditor(prefix){
+ $(prefix+'SpdEditor').innerHTML=speedEditorHtml(prefix);renderSpeed(prefix);
+ const canvas=$(prefix+'SpdCanvas'),st=speedStates[prefix];let drag=-1;
+ function pointFromEvent(ev){const r=canvas.getBoundingClientRect(),v=st.view;return v.fromScreen(ev.clientX-r.left,ev.clientY-r.top);}
+ function nearest(sx,sy){if(!st.view)return -1;let best=-1,bd=14;st.pts.forEach(function(p,i){const s=st.view.toScreen(p.x,p.y),d=Math.hypot(s[0]-sx,s[1]-sy);if(d<bd){bd=d;best=i;}});return best;}
+ canvas.addEventListener('pointerdown',function(ev){const r=canvas.getBoundingClientRect(),idx=nearest(ev.clientX-r.left,ev.clientY-r.top);st.selected=idx;if(idx>=0){drag=idx;try{canvas.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();}canvas.focus();renderSpeed(prefix);});
+ canvas.addEventListener('pointermove',function(ev){if(drag<0)return;const p=pointFromEvent(ev),lastIndex=st.pts.length-1;if(drag===0||drag===lastIndex){st.pts[drag].y=p.y;}else{st.pts[drag].x=clamp(p.x,st.pts[drag-1].x+0.002,st.pts[drag+1].x-0.002);st.pts[drag].y=p.y;}renderSpeed(prefix);paintPreviewFrame(prefix);});
+ function end(ev){if(drag>=0){drag=-1;try{canvas.releasePointerCapture(ev.pointerId);}catch(e){}}}
+ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+ canvas.addEventListener('dblclick',function(ev){if(st.pts.length>=SPEED_KEYS_MAX){setMsg(prefix+'SpdMsg','速度关键帧最多 '+SPEED_KEYS_MAX+' 个。','err');return;}const r=canvas.getBoundingClientRect(),p=pointFromEvent(ev),x=clamp(p.x,0.005,0.995);if(st.pts.some(function(q){return Math.abs(q.x-x)<0.01;}))return;st.pts.push({x:x,y:p.y});st.pts.sort(function(a,b){return a.x-b.x});st.selected=st.pts.findIndex(function(q){return q.x===x});renderSpeed(prefix);paintPreviewFrame(prefix);});
+ canvas.addEventListener('keydown',function(ev){if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();deleteSpeedPoint(prefix);}});
+ $(prefix+'SpdAdd').addEventListener('click',function(){addSpeedPoint(prefix);});$(prefix+'SpdDelete').addEventListener('click',function(){deleteSpeedPoint(prefix);});$(prefix+'SpdReset').addEventListener('click',function(){resetSpeedCurve(prefix);});
+}
+const EASE_PROPS={deco:{positionOffset:{label:'位置偏移 positionOffset [x,y]',type:'vec2',s:[0,0],e:[100,100],hint:'按曲线从初始位置连续移动到末尾位置；positionOffset 写入相对锚点的每帧目标坐标。'},rotationOffset:{label:'旋转偏移 rotationOffset（度）',type:'num',s:0,e:360,hint:'rotationOffset 从初始角度插值到末尾角度，单位度。'},scale:{label:'缩放 scale [x,y]（%）',type:'vec2',s:[100,100],e:[150,150],hint:'scale 的两个分量分别从初值插值到末值，单位为百分比。'},opacity:{label:'不透明度 opacity',type:'num',s:0,e:100,hint:'opacity 从初始值插值到末尾值，原生范围通常为 0–100。'}},camera:{position:{label:'位置 position [x,y]',type:'vec2',s:[-100,0],e:[100,0],hint:'MoveCamera.position 从初值移动到末值；rotation 固定 0、zoom 固定 1，只控制位置。'},rotation:{label:'旋转 rotation（度）',type:'num',s:0,e:360,hint:'MoveCamera.rotation 从初值旋转到末值；position 固定 [0,0]、zoom 固定 1。'},zoom:{label:'缩放 zoom（%）',type:'num',s:100,e:150,hint:'MoveCamera.zoom 从初值缩放至末值；position 固定 [0,0]、rotation 固定 0。'}}};
+function refreshEaseProps(preferred){const target=$('easeTarget').value,props=EASE_PROPS[target];const sel=$('easeProperty');const old=preferred||sel.value;sel.innerHTML='';Object.keys(props).forEach(function(k){const o=document.createElement('option');o.value=k;o.textContent=props[k].label;sel.appendChild(o);});if(props[old])sel.value=old;else sel.selectedIndex=0;updateEaseFields();}
+function updateEaseFields(){const target=$('easeTarget').value,key=$('easeProperty').value,p=EASE_PROPS[target][key];if(!p)return;const vec=p.type==='vec2';document.querySelectorAll('.ease-vec').forEach(function(el){el.style.display=vec?'block':'none';});$('easeStartX').value=p.s[0]===undefined?p.s:p.s[0];$('easeStartY').value=vec?p.s[1]:0;$('easeEndX').value=p.e[0]===undefined?p.e:p.e[0];$('easeEndY').value=vec?p.e[1]:0;$('easeStartXLabel').textContent=vec?'初始值 X':'初始标量值';$('easeEndXLabel').textContent=vec?'末尾值 X':'末尾标量值';$('easeTagWrap').style.display=target==='deco'?'block':'none';$('easePropertyHint').textContent=p.hint;}
+function generateEase(){
+ try{
+   const root=requireRoot(),target=$('easeTarget').value,prop=$('easeProperty').value,def=EASE_PROPS[target][prop];if(!def)throw new Error('请选择动画属性');
+   const floor=intInput('easeFloor','锚点楼层 floor',0,MAX_FLOOR),fps=intInput('easeFps','帧率 fps',1,MAX_FPS),duration=numInput('easeDuration','动画总时长');if(duration<0.02||duration>3600)throw new Error('动画总时长需要在 0.02～3600 秒之间');
+   const frames=Math.max(1,Math.round(duration*fps));if(frames+1>MAX_EVENTS)throw new Error('采样事件超过上限 '+MAX_EVENTS+'，请减小总时长或帧率');
+   const s0=numInput('easeStartX','初始值'),e0=numInput('easeEndX','末尾值');let s1=0,e1=0;if(def.type==='vec2'){s1=numInput('easeStartY','初始值 Y');e1=numInput('easeEndY','末尾值 Y');}
+   const tag=target==='deco'?$('easeTag').value.trim():'';if(target==='deco'&&!tag)throw new Error('装饰 tag 不能为空');
+   const pts=easeState.pts.slice().sort(function(a,b){return a.x-b.x;}),slopes=easeSlopes(pts),bpm=getBpm(),delay=bpm*3/fps,events=[];
+   for(let i=0;i<=frames;i++){
+     const u=i/frames,p=evalEaseAt(pts,slopes,u),v0=s0+(e0-s0)*p,v1=s1+(e1-s1)*p,angle=adoRound(i*delay,6);
+     if(target==='camera'){
+       events.push({floor:floor,eventType:'MoveCamera',duration:0,relativeTo:'Tile',position:prop==='position'?[adoRound(v0,6),adoRound(v1,6)]:[0,0],rotation:prop==='rotation'?adoRound(v0,6):0,zoom:prop==='zoom'?adoRound(v0,6):1,angleOffset:angle,ease:'Linear',eventTag:''});
+     }else{
+       const ev={floor:floor,eventType:'MoveDecorations',duration:0,tag:tag,angleOffset:angle,ease:'Linear',parallaxOffset:[null,null],eventTag:''};
+       if(prop==='positionOffset'){ev.relativeTo='Tile';ev.positionOffset=[adoRound(v0,6),adoRound(v1,6)];}
+       else if(prop==='rotationOffset'){ev.rotationOffset=adoRound(v0,6);}
+       else if(prop==='scale'){ev.scale=[adoRound(v0,6),adoRound(v1,6)];}
+       else if(prop==='opacity'){ev.opacity=adoRound(v0,6);}
+       events.push(ev);
+     }
+   }
+   const out=clone(root);out.actions=sortActions((Array.isArray(root.actions)?root.actions:[]).concat(events));const summary='已生成 '+events.length+' 条自定义缓动 '+(target==='camera'?'MoveCamera':'MoveDecorations')+' 事件（属性：'+prop+'，'+(frames+1)+' 帧，Δ='+adoRound(delay,6)+'°，首尾进度 '+adoRound(evalEaseAt(pts,slopes,0),6)+' → '+adoRound(evalEaseAt(pts,slopes,1),6)+'）。';
+   last.easing={root:out,events:events,summary:summary};setMsg('easeOutMsg',(state.fileName?'目标：'+state.fileName+'。':'')+summary,'ok');$('easeOutput').textContent=summary+'\n\n'+JSON.stringify(events.length>40?events.slice(0,40).concat([{__省略__:(events.length-40)+' 条，下载文件查看全部'}]):events,null,2);
+ }catch(err){last.easing=null;setMsg('easeOutMsg',err.message,'err');$('easeOutput').textContent='尚未生成：'+err.message;}
+}
+function bindEaseOutput(){
+ $('easeTarget').addEventListener('change',function(){refreshEaseProps();});$('easeProperty').addEventListener('change',updateEaseFields);refreshEaseProps();
+ $('easeGenerate').addEventListener('click',generateEase);
+ $('easeDownload').addEventListener('click',function(){generateEase();if(last.easing){downloadRoot(last.easing.root,'easing');setMsg('easeOutMsg',last.easing.summary+' 已下载。','ok');}});
+ $('easeCopy').addEventListener('click',function(){generateEase();if(last.easing)copyText(JSON.stringify(last.easing.events,null,2),'easeOutMsg');});
+}
+
+/* ---------- 逐帧动画预览与画布缩放 ---------- */
+const PV_KEYS=['param','bezier','easing'];
+const pv={param:{frame:0,playing:false,speed:1},bezier:{frame:0,playing:false,speed:1},easing:{frame:0,playing:false,speed:1}};
+let pvRaf=0,pvLast=0;
+function pvFmt(v,d){return Number(v.toFixed(d===undefined?3:d)).toString();}
+function pvPhase(time,cycle){return ((time/cycle)%1+1)%1;}
+function previewConfig(prefix){
+  const easing=prefix==='easing';
+  const fps=Number($(easing?'easeFps':prefix+'Fps').value);
+  const duration=Number($(easing?'easeDuration':prefix+'Duration').value);
+  if(!Number.isInteger(fps)||fps<1||fps>MAX_FPS)throw new Error('预览需要 1～'+MAX_FPS+' 的整数帧率');
+  if(!Number.isFinite(duration)||duration<(easing?0.02:0.01)||duration>3600)throw new Error('预览需要有效的动画总时长');
+  const frames=Math.max(1,Math.round(duration*fps));
+  if(frames+1>MAX_EVENTS)throw new Error('预览帧数超过上限 '+MAX_EVENTS);
+  const cfg={fps:fps,duration:duration,frames:frames,cycle:0};
+  if(!easing){
+    cfg.cycle=Number($(prefix+'Cycle').value);
+    if(!Number.isFinite(cfg.cycle)||cfg.cycle<=0)throw new Error('预览需要大于 0 的每圈用时');
+    if(duration<cfg.cycle-1e-9)throw new Error('动画总时长不能小于每圈用时');
+  }
+  return cfg;
+}
+function cacheBase(prefix){
+  const canvas=$(prefix==='param'?'paramCanvas':'bezCanvas'),st=prefix==='param'?paramState:bezState;
+  if(!st.ok)return;
+  let cache=st.cache;if(!cache)cache=st.cache=document.createElement('canvas');
+  cache.width=canvas.width;cache.height=canvas.height;
+  const c=cache.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cache.width,cache.height);c.drawImage(canvas,0,0);
+}
+function blitCache(prefix,canvas){
+  const st=prefix==='param'?paramState:bezState;if(!st.cache)return false;
+  const ctx=canvas.getContext('2d'),dpr=window.devicePixelRatio||1;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(st.cache,0,0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);return true;
+}
+function paintPreviewFrame(prefix){
+  if(prefix==='easing'){renderEase();return;}
+  const canvas=$(prefix==='param'?'paramCanvas':'bezCanvas'),hud=$(prefix+'Hud'),area=$(prefix==='param'?'paramMsg':'bezMsg');
+  const st=prefix==='param'?paramState:bezState;
+  if(!st.ok||!st.view||!st.cache){
+    hud.className='pv-hud err';hud.textContent='动画预览：请先修正左侧输入，得到有效曲线。';return;
+  }
+  try{
+    const cfg=previewConfig(prefix),ps=pv[prefix];
+    let frame=Math.max(0,Math.min(cfg.frames,Math.floor(ps.frame)));
+    if(!ps.playing){ps.frame=frame;}
+    const time=frame/cfg.fps,phase=((time/cfg.cycle)%1+1)%1,dist=$(prefix+'Distribution').value;
+    const profile=getSpeedProfile(prefix);
+    const rawAt=function(progress){return st.sampler.raw(st.sampler.tAtPhase(progress,dist));};
+    const progress=profile.progressAt(phase);
+    const pos=rawAt(progress),view=st.view,w=Math.max(300,canvas.getBoundingClientRect().width);
+    blitCache(prefix,canvas);const ctx=canvas.getContext('2d');
+    // 残影只标记已经走过的帧，不把跨圈跳转画成连线。
+    const trail=Math.min(8,frame);
+    for(let k=trail;k>=1;k--){
+      const past=rawAt(profile.progressAt(pvPhase(time-k/cfg.fps,cfg.cycle)));
+      const sp=view.toScreen(past),alpha=0.10+0.26*(1-k/(trail+1));
+      ctx.save();ctx.fillStyle='rgba(255,159,107,'+alpha.toFixed(3)+')';ctx.beginPath();ctx.arc(sp[0],sp[1],Math.max(2,5.5-k*0.45),0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+    const s=view.toScreen(pos),marks=prefix==='param'?st.points:st.marks,n=marks.length;
+    const near=st.sampler.closed?Math.floor(progress*n+1e-9)%n:Math.round(progress*(n-1));
+    if(marks[near]){const sm=view.toScreen(marks[near]);ctx.save();ctx.strokeStyle='rgba(126,231,135,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sm[0],sm[1],11,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    const nextPos=rawAt(profile.progressAt(pvPhase(time+1/cfg.fps,cfg.cycle))),sn=view.toScreen(nextPos);
+    let dx=sn[0]-s[0],dy=sn[1]-s[1],len=Math.hypot(dx,dy);
+    ctx.save();
+    if(len>0.01){const ux=dx/len,uy=dy/len,ex=s[0]+ux*25,ey=s[1]+uy*25;ctx.strokeStyle='rgba(255,208,166,.9)';ctx.fillStyle='#ffd0a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(ex,ey);ctx.stroke();ctx.beginPath();ctx.moveTo(ex+ux*7,ey+uy*7);ctx.lineTo(ex-uy*4.5,ey+ux*4.5);ctx.lineTo(ex+uy*4.5,ey-ux*4.5);ctx.closePath();ctx.fill();}
+    ctx.fillStyle='rgba(255,159,107,.22)';ctx.beginPath();ctx.arc(s[0],s[1],16,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff9f6b';ctx.strokeStyle='#fff2df';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s[0],s[1],7.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffd0a6';ctx.font='12px Consolas, "Microsoft YaHei", sans-serif';ctx.fillText('移动点',s[0]+18,s[1]+24);ctx.restore();
+    const bpm=getBpm(),angle=frame*(bpm*3/cfg.fps),label=st.prefix+(near+1);
+    $(prefix+'Frame').max=cfg.frames;$(prefix+'Frame').value=frame;hud.className='pv-hud';
+    hud.textContent=(ps.playing?'播放中':'已暂停')+' · 第 '+frame+' / '+cfg.frames+' 帧 · '+pvFmt(time)+' s · 圈进度 '+pvFmt(phase*100,1)+'% · 路径进度 '+pvFmt(progress*100,1)+'% · 当前速度 '+pvFmt(profile.speedAt(phase),2)+'× · 最近布点 '+label+' · 图像坐标 ('+pvFmt(pos[0])+', '+pvFmt(pos[1])+') · 本帧 angleOffset '+pvFmt(angle)+'°';
+  }catch(err){
+    const canvas2=$(prefix==='param'?'paramCanvas':'bezCanvas');if(blitCache(prefix,canvas2)){}hud.className='pv-hud err';hud.textContent='动画预览：'+err.message;
+  }
+}
+function updateEasePreview(ctx,w,h,view,pts,m){
+  const hud=$('easingHud'),ps=pv.easing;
+  try{
+    const cfg=previewConfig('easing');let frame=Math.max(0,Math.min(cfg.frames,Math.floor(ps.frame)));if(!ps.playing)ps.frame=frame;
+    const u=frame/cfg.frames,progress=evalEaseAt(pts,m,u),sp=view.toScreen([u,progress]);
+    ctx.save();ctx.strokeStyle='rgba(255,159,107,.45)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(sp[0],view.pad);ctx.lineTo(sp[0],h-view.pad);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,159,107,.22)';ctx.beginPath();ctx.arc(sp[0],sp[1],16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff9f6b';ctx.strokeStyle='#fff2df';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sp[0],sp[1],7.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+    const target=$('easeTarget').value,prop=$('easeProperty').value,def=EASE_PROPS[target][prop];
+    const s0=Number($('easeStartX').value),e0=Number($('easeEndX').value),s1=Number($('easeStartY').value),e1=Number($('easeEndY').value);
+    if(![s0,e0,s1,e1].every(Number.isFinite))throw new Error('请填写有限的初始值和末尾值');
+    const value=def.type==='vec2'?'['+pvFmt(s0+(e0-s0)*progress)+', '+pvFmt(s1+(e1-s1)*progress)+']':pvFmt(s0+(e0-s0)*progress);
+    const angle=frame*(getBpm()*3/cfg.fps);
+    $('easingFrame').max=cfg.frames;$('easingFrame').value=frame;hud.className='pv-hud';
+    hud.textContent=(ps.playing?'播放中':'已暂停')+' · 第 '+frame+' / '+cfg.frames+' 帧 · '+pvFmt(frame/cfg.fps)+' s · 归一化时间 u='+pvFmt(u)+' · 缓动进度 p='+pvFmt(progress,4)+' · 当前值 '+value+' · 本帧 angleOffset '+pvFmt(angle)+'°';
+  }catch(err){hud.className='pv-hud err';hud.textContent='缓动预览：'+err.message;}
+}
+function updatePlayButton(prefix){const b=$(prefix+'Play'),on=pv[prefix].playing;b.classList.toggle('on',on);b.textContent=on?'❚❚ 暂停':'▶ 播放';b.setAttribute('aria-pressed',on?'true':'false');}
+function pausePreview(prefix){if(!pv[prefix].playing)return;pv[prefix].playing=false;updatePlayButton(prefix);}
+function pvTick(ts){
+  if(!pvLast)pvLast=ts;const dt=Math.min(0.12,Math.max(0,(ts-pvLast)/1000));pvLast=ts;let any=false;
+  PV_KEYS.forEach(function(prefix){
+    const ps=pv[prefix];if(!ps.playing)return;
+    if(!$('tab-'+prefix).classList.contains('active')){pausePreview(prefix);return;}
+    any=true;
+    try{const cfg=previewConfig(prefix);ps.frame+=dt*cfg.fps*ps.speed;if(ps.frame>cfg.frames)ps.frame=ps.frame%(cfg.frames+1);}catch(err){ps.frame=0;ps.playing=false;updatePlayButton(prefix);}
+    if(prefix==='easing')renderEase();else paintPreviewFrame(prefix);
+  });
+  if(any&&PV_KEYS.some(function(k){return pv[k].playing;}))pvRaf=requestAnimationFrame(pvTick);else{pvRaf=0;pvLast=0;}
+}
+function togglePreview(prefix){
+  const ps=pv[prefix],btn=$(prefix+'Play');
+  if(ps.playing){pausePreview(prefix);paintPreviewFrame(prefix);return;}
+  try{const cfg=previewConfig(prefix);if(ps.frame>=cfg.frames){ps.frame=0;}}catch(err){$(prefix+'Hud').className='pv-hud err';$(prefix+'Hud').textContent='动画预览：'+err.message;return;}
+  PV_KEYS.forEach(pausePreview);ps.playing=true;updatePlayButton(prefix);pvLast=performance.now();
+  if(prefix==='easing')renderEase();else paintPreviewFrame(prefix);
+  if(!pvRaf)pvRaf=requestAnimationFrame(pvTick);
+}
+function bindPreviewControls(prefix){
+  const ps=pv[prefix];
+  $(prefix+'Play').addEventListener('click',function(){togglePreview(prefix);});
+  $(prefix+'Speed').addEventListener('change',function(){const v=Number(this.value);ps.speed=Number.isFinite(v)&&v>0?v:1;});
+  $(prefix+'Frame').addEventListener('input',function(){ps.playing=false;updatePlayButton(prefix);ps.frame=Number(this.value)||0;if(prefix==='easing')renderEase();else paintPreviewFrame(prefix);});
+  [['Prev',-1],['Next',1]].forEach(function(pair){
+    $(prefix+pair[0]).addEventListener('click',function(){
+      ps.playing=false;updatePlayButton(prefix);
+      try{const cfg=previewConfig(prefix);ps.frame=clamp((Math.floor(ps.frame)||0)+pair[1],0,cfg.frames);}catch(err){}
+      if(prefix==='easing')renderEase();else paintPreviewFrame(prefix);
+    });
+  });
+}
+function bindWheelZoom(prefix,canvas,redraw){
+  const st=prefix==='param'?paramState:bezState;
+  canvas.addEventListener('wheel',function(ev){
+    if(!st.ok||!st.view||!st.baseView)return;
+    ev.preventDefault();const rect=canvas.getBoundingClientRect(),w=Math.max(300,rect.width),h=Math.max(250,rect.height),sx=ev.clientX-rect.left,sy=ev.clientY-rect.top;
+    const unit=ev.deltaMode===1?16:ev.deltaMode===2?rect.height:1,dy=ev.deltaY*unit;
+    if(!Number.isFinite(dy)||dy===0)return;
+    const factor=clamp(Math.exp(-dy*0.0015),0.3,3.4),old=st.view,next=clamp(old.scale*factor,st.baseView.scale*0.03,st.baseView.scale*200);
+    if(Math.abs(next-old.scale)<1e-12)return;
+    const wx=old.cx+(sx-w/2)/old.scale,wy=old.cy-(sy-h/2)/old.scale;
+    st.customView={scale:next,cx:wx-(sx-w/2)/next,cy:wy+(sy-h/2)/next};
+    redraw();
+  },{passive:false});
+  $(prefix+'ResetView').addEventListener('click',function(){st.customView=null;redraw();});
+}
+
+/* ---------- 初始化 ---------- */
+function init(){
+ bindPath('param');bindBezier();bindEase();bindEaseOutput();bindSpeedEditor('param');bindSpeedEditor('bezier');
+ PV_KEYS.forEach(bindPreviewControls);bindWheelZoom('param',$('paramCanvas'),renderParam);bindWheelZoom('bezier',$('bezCanvas'),renderBezier);
+ document.querySelectorAll('#tabs .tab').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('#tabs .tab').forEach(function(b){b.classList.toggle('active',b===btn);});document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id==='tab-'+btn.dataset.tab);});PV_KEYS.forEach(function(k){if(k!==btn.dataset.tab)pausePreview(k);});renderAll();});});
+ $('fileInput').addEventListener('change',function(){const f=this.files&&this.files[0];if(!f)return;const reader=new FileReader();reader.onload=function(){try{importText(String(reader.result),f.name);setMsg('paramOutMsg','已导入 '+f.name+'，可以转换导出。','ok');setMsg('bezOutMsg','已导入 '+f.name+'，可以转换导出。','ok');setMsg('easeOutMsg','已导入 '+f.name+'，可以转换导出。','ok');}catch(err){$('fileInfo').textContent='导入失败：'+err.message;}};reader.onerror=function(){$('fileInfo').textContent='读取文件失败。';};reader.readAsText(f,'utf-8');});
+ ['paramX','paramY','paramA','paramB'].forEach(function(id){$(id).addEventListener('input',function(){paramState.customView=null;renderParam();});$(id).addEventListener('change',function(){paramState.customView=null;renderParam();});});
+ ['paramN','paramPrefix','paramDistribution'].forEach(function(id){$(id).addEventListener('input',renderParam);$(id).addEventListener('change',renderParam);});
+ ['bezierN','bezierPrefix','bezierDistribution'].forEach(function(id){$(id).addEventListener('input',renderBezier);$(id).addEventListener('change',renderBezier);});
+ ['globalBpm','paramFps','paramDuration','paramCycle','bezierFps','bezierDuration','bezierCycle','easeFps','easeDuration','easeStartX','easeEndX','easeStartY','easeEndY'].forEach(function(id){$(id).addEventListener('input',function(){refreshDelayLabels();if(id.indexOf('ease')===0){renderEase();}else if(id.indexOf('bezier')===0){paintPreviewFrame('bezier');}else if(id.indexOf('param')===0){paintPreviewFrame('param');}else{paintPreviewFrame('param');paintPreviewFrame('bezier');renderEase();}});});
+ window.addEventListener('resize',function(){renderAll();});
+ const hash=(location.hash||'').replace('#','');if(hash==='bezier'||hash==='easing'){const b=document.querySelector('#tabs .tab[data-tab="'+hash+'"]');if(b)b.click();}
+ renderAll();
+}
+function renderAll(){renderParam();renderBezier();renderEase();refreshDelayLabels();renderSpeed('param');renderSpeed('bezier');}
+window.CurveStudio={importText:importText,generatePath:generatePath,generateEase:generateEase,renderParam:renderParam,renderBezier:renderBezier,renderEase:renderEase,state:state,last:last,evalEase:evalEase,createSampler:createSampler,bezierRaw:bezierRaw,elevateBezier:elevateBezier,addBezierPoint:addBezierPoint,deleteBezierPoint:deleteBezierPoint,resetBezierPoints:resetBezierPoints,pathOptions:readPathOptions,preview:pv,previewConfig:previewConfig,togglePreview:togglePreview,paramState:paramState,bezState:bezState,speedStates:speedStates,compileSpeedPoints:compileSpeedPoints,getSpeedProfile:getSpeedProfile,renderSpeed:renderSpeed,addSpeedPoint:addSpeedPoint,deleteSpeedPoint:deleteSpeedPoint,resetSpeedCurve:resetSpeedCurve};
+try{if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();}catch(err){document.body.insertAdjacentHTML('beforeend','<pre>页面初始化失败：'+String(err&&err.message||err)+'</pre>');}
+})();
+</script>
+</body>
+</html>

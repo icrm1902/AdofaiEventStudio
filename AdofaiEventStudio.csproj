@@ -87,5 +87,13 @@
   <ItemGroup>
     <Compile Include="src\*.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="assets\CubeRotationProjector.html">
+      <LogicalName>AdofaiEventStudio.CubeRotationProjector.html</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="assets\FunctionCurveStudio.html">
+      <LogicalName>AdofaiEventStudio.FunctionCurveStudio.html</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

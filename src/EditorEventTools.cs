@@ -205,6 +205,10 @@ namespace AdofaiEventStudio
             List<LevelEvent> decorationBackup = editor.decorations
                 .Select(x => x.Copy())
                 .ToList();
+            List<float> angleBackup = editor.levelData != null &&
+                editor.levelData.angleData != null
+                ? new List<float>(editor.levelData.angleData)
+                : null;
 
             editor.SaveState(true, false);
             try
@@ -222,6 +226,21 @@ namespace AdofaiEventStudio
                 editor.decorations.Clear();
                 foreach (LevelEvent levelEvent in decorationBackup)
                     editor.decorations.Add(levelEvent);
+                if (angleBackup != null && editor.levelData.angleData != null &&
+                    (angleBackup.Count != editor.levelData.angleData.Count ||
+                     !angleBackup.SequenceEqual(editor.levelData.angleData)))
+                {
+                    editor.levelData.angleData.Clear();
+                    editor.levelData.angleData.AddRange(angleBackup);
+                    try
+                    {
+                        editor.RemakePath();
+                    }
+                    catch
+                    {
+                        // Keep the original exception from the operation.
+                    }
+                }
                 TryRefreshEditor(editor);
                 throw;
             }
