@@ -6,13 +6,13 @@
 
 一个用于 **A Dance of Fire and Ice** 关卡编辑器的批量事件工具，以 [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) 模组的形式加载。在编辑器左侧的「事件工坊」页签中批量生成、复制、调整和删除事件与装饰，用表达式批量计算参数；1.1 起还支持文字与图片歌词动画。
 
-> 作者：橚 ｜ 当前版本：1.2.1 ｜ 许可证：MIT
+> 作者：橚 ｜ 当前版本：1.2.2 ｜ 许可证：MIT
 
 完整操作手册见 [docs/操作手册.md](docs/操作手册.md)。
 
 ## 当前版本
 
-版本 `1.2.1` 提供：
+版本 `1.2.2` 提供：
 
 - 在 ADOFAI 编辑器左侧注册“事件工坊”页签。
 - 直接读取和修改当前打开的关卡事件。
@@ -32,6 +32,7 @@
 - 轨道生成器：按 `i`、`n` 角度表达式逐节生成轨道，插入到指定楼层之后，并迁移原有关卡事件与装饰的楼层。
 - `SetFilterAdvanced` 会按所选滤镜类型自动列出可编辑参数（整数、浮点、颜色、二维向量），枚举下拉无匹配值时回退到游戏默认值。
 - 函数曲线工坊：在浏览器中编辑参数方程和贝塞尔曲线，沿路径分段布点并生成循环移动装饰、布点装饰或位置轨道；另提供自定义缓动曲线到 `MoveCamera` / `MoveDecorations` 的转换。
+- 自定义缓动的 `MoveCamera` 只启用选中的属性：未选的 `rotation` / `zoom` 不再写成固定值，全关闭时输出 `position:[null,null]` 且省略 `rotation`、`zoom`、`relativeTo`；装饰与相机的向量 X/Y 可独立留空。
 - 数值表达式新增极坐标：`polar(r, theta)` 配合 `.x`、`.y`、`.r`、`.theta` 取分量，`cartesian(x, y)` 反向构造坐标点，并新增 `hypot(a, b)`。
 - 文本编号表达式支持反斜杠转义：`\[`、`\]` 输出普通方括号且不参与替换，`\\` 输出一个反斜杠；`asdf\[asdf\]asdf[1].png` 会生成 `asdf[asdf]asdf1.png`、`asdf[asdf]asdf2.png`……
 - 批量调整支持事件移动和参数运算。
@@ -150,6 +151,8 @@
 
 **1.2 新增：移动速度关键帧曲线。** 参数方程与贝塞尔页的图像下方各有一条随参数变化的「移动速度关键帧曲线」，横轴是该圈归一化时间 `u`，纵轴是瞬时速度倍率（0～4×）。点击「添加速度关键帧」增加中间帧，拖动节点上下调整速度；起点、终点和选中的中间点都可上下拖动，双击画布也能加帧，`Delete` 或「删除选中的关键帧」移除选中中间点，「恢复匀速 1×」回到水平线。首尾速度互相独立，可做从静止慢慢加速、最后减速停下或到终点时仍有速度的效果。生成时浏览器会把速度曲线归一化并做数值积分，得到 `0→1` 的路径进度；每帧位置按该进度在实际路线上取样，因此无论怎样改变速度，每一圈最终都正好走完整条路线，来回循环节奏不会被拉长或缩短。网页动画预览会同时显示当前速度与路径进度，方便核对。速度曲线只控制位置路径上“何时走到哪里”，输出仍是游戏原生的逐帧 `MoveDecorations`；它与位置轨道的逐格排布以及装饰布点无关。
 
+**自定义缓动相机的启用状态与留空。** 相机输出按下拉框只启用一个属性：选 `position` 时只写位置，选 `rotation` 时只写旋转，选 `zoom` 时只写缩放；未选属性直接省略，由游戏保持关闭，不再填中性值。`position` 的 X、Y 轴，以及装饰 `positionOffset`、`scale` 的 X、Y 分量都可留空：留空的一轴写为 `null`，且一根轴必须初末值同时填写或同时留空。`position` 两轴都留空时输出与示例关卡全关闭事件相同的 `position:[null,null]`（不写 `rotation`、`zoom`、`relativeTo`）；逐帧事件的 `duration` 仍为 `0`、`ease` 为 `Linear`。未选的 `rotationOffset`、`opacity` 等标量字段不可留空。
+
 ## 构建
 
 需要 Windows .NET Framework 4.x 的 `csc.exe`，不需要安装 .NET SDK：
@@ -171,12 +174,12 @@ dist\
   AdofaiEventStudio.dll
   Info.json
 
-..\AdofaiEventStudio-1.2.1.zip
+..\AdofaiEventStudio-1.2.2.zip
 ```
 
 ## 安装
 
-把 `AdofaiEventStudio-1.2.1.zip` 直接通过 UMM 的 **Install Mod** 安装，或解压到：
+把 `AdofaiEventStudio-1.2.2.zip` 直接通过 UMM 的 **Install Mod** 安装，或解压到：
 
 ```text
 A Dance of Fire and Ice\Mods\AdofaiEventStudio\

@@ -264,7 +264,7 @@ if (-not $SkipTests) {
     }
 }
 
-$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.2.1.zip"
+$zipPath = Join-Path $outputsDir "AdofaiEventStudio-1.2.2.zip"
 Compress-Archive -Path (Join-Path $distDir "*") -DestinationPath $zipPath -Force
 
 Write-Host "DLL: $assemblyPath"

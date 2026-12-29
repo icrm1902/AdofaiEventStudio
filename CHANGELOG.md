@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.2.2
+
+- **自定义缓动相机的启用状态**：`MoveCamera` 只写所选的 `position`、`rotation` 或 `zoom`。未选属性不再写入中性固定值，而是省略字段保持关闭；全关闭事件输出 `position:[null,null]`，不写 `rotation`、`zoom`、`relativeTo`，并补齐示例中的 `dontDisable:false`、`minVfxOnly:false`。只有位置轴实际启用时才写 `relativeTo:"Tile"`。
+- **可选的 X/Y 轴**：相机 `position` 与装饰 `positionOffset`、`scale` 的 X、Y 初末值可以分别整轴留空，输出为 `null`；一根轴必须同时填写初值和末值或同时留空。标量属性仍需填写。实时预览同步显示 `[null,null]`、`[x,null]` 等实际写入值及校验错误。
+- 新增浏览器回归检查，覆盖与 `sam.adofai` 全关闭运镜事件对照、只启用 X/Y、只启用 rotation/zoom、半填轴校验、装饰空分量和预览显示。
+
 ## 1.2.1
 
 - **文本模板转义符**：文本编号表达式新增单次扫描的反斜杠转义。`\[`、`\]` 输出普通方括号且不消耗“[]读取次数”，`[1]` 等未转义括号继续正常替换；`\\` 输出一个反斜杠，其余未知转义保留原样。例如 `asdf\[asdf\]asdf[1].png` 依次生成 `asdf[asdf]asdf1.png`、`asdf[asdf]asdf2.png`。模板解析抽为独立纯函数并新增 29 项回归检查。

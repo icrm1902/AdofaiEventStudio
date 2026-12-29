@@ -129,13 +129,13 @@ pre{margin:12px 0 0;background:#0a1018;border:1px solid var(--line);border-radiu
           <label><span>锚点楼层 floor</span><input id="easeFloor" type="number" min="0" max="999999" step="1" value="0"></label>
           <label><span>帧率 fps（1–240）</span><input id="easeFps" type="number" min="1" max="240" step="1" value="30"></label>
           <label><span>动画总时长（秒）</span><input id="easeDuration" type="number" min="0.02" step="0.1" value="2"></label>
-          <label><span id="easeStartXLabel">初始值 X / 标量</span><input id="easeStartX" type="number" step="0.1" value="0"></label>
-          <label><span id="easeEndXLabel">末尾值 X / 标量</span><input id="easeEndX" type="number" step="0.1" value="100"></label>
-          <label class="ease-vec"><span>初始值 Y</span><input id="easeStartY" type="number" step="0.1" value="0"></label>
-          <label class="ease-vec"><span>末尾值 Y</span><input id="easeEndY" type="number" step="0.1" value="100"></label>
+          <label><span id="easeStartXLabel">初始值 X / 标量</span><input id="easeStartX" type="number" step="0.1" value="0" placeholder="留空 = 关闭该轴"></label>
+          <label><span id="easeEndXLabel">末尾值 X / 标量</span><input id="easeEndX" type="number" step="0.1" value="100" placeholder="留空 = 关闭该轴"></label>
+          <label class="ease-vec"><span>初始值 Y（可留空）</span><input id="easeStartY" type="number" step="0.1" value="0" placeholder="留空 = 关闭该轴"></label>
+          <label class="ease-vec"><span>末尾值 Y（可留空）</span><input id="easeEndY" type="number" step="0.1" value="100" placeholder="留空 = 关闭该轴"></label>
         </div>
         <p class="hint" id="easePropertyHint"></p>
-        <p class="hint">PositionTrack 直接写入每帧目标坐标；MoveDecorations 使用 <code>angleOffset = 帧序号 × (BPM×3/fps)</code> 串起逐帧状态；MoveCamera 的未选属性使用中性初值。生成前请确认已有对应 tag 的装饰（或先在曲线工具中生成）。</p>
+        <p class="hint">PositionTrack 直接写入每帧目标坐标；MoveDecorations 使用 <code>angleOffset = 帧序号 × (BPM×3/fps)</code> 串起逐帧状态。MoveCamera 只启用选中的属性：未选的 rotation、zoom 不写入，保持关闭；选择 position 时 X、Y 轴可分别留空关闭，两个都留空会生成与示例相同的全关闭运镜事件。装饰的 X/Y 向量分量同样可留空。每根轴必须同时填写初值和末值，或同时留空。生成前请确认已有对应 tag 的装饰（或先在曲线工具中生成）。</p>
       </div>
     </div>
     <div class="card"><h2>3 · 转换为 ADOFAI 事件</h2><div class="actions" style="margin-top:0"><button class="btn primary" id="easeGenerate">生成事件预览</button><button class="btn" id="easeDownload">下载新的 .adofai</button><button class="btn" id="easeCopy">复制新增事件 JSON</button></div><div class="status" id="easeOutMsg"></div><pre id="easeOutput">尚未生成。</pre></div>
@@ -558,31 +558,53 @@ function bindSpeedEditor(prefix){
  canvas.addEventListener('keydown',function(ev){if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();deleteSpeedPoint(prefix);}});
  $(prefix+'SpdAdd').addEventListener('click',function(){addSpeedPoint(prefix);});$(prefix+'SpdDelete').addEventListener('click',function(){deleteSpeedPoint(prefix);});$(prefix+'SpdReset').addEventListener('click',function(){resetSpeedCurve(prefix);});
 }
-const EASE_PROPS={deco:{positionOffset:{label:'位置偏移 positionOffset [x,y]',type:'vec2',s:[0,0],e:[100,100],hint:'按曲线从初始位置连续移动到末尾位置；positionOffset 写入相对锚点的每帧目标坐标。'},rotationOffset:{label:'旋转偏移 rotationOffset（度）',type:'num',s:0,e:360,hint:'rotationOffset 从初始角度插值到末尾角度，单位度。'},scale:{label:'缩放 scale [x,y]（%）',type:'vec2',s:[100,100],e:[150,150],hint:'scale 的两个分量分别从初值插值到末值，单位为百分比。'},opacity:{label:'不透明度 opacity',type:'num',s:0,e:100,hint:'opacity 从初始值插值到末尾值，原生范围通常为 0–100。'}},camera:{position:{label:'位置 position [x,y]',type:'vec2',s:[-100,0],e:[100,0],hint:'MoveCamera.position 从初值移动到末值；rotation 固定 0、zoom 固定 1，只控制位置。'},rotation:{label:'旋转 rotation（度）',type:'num',s:0,e:360,hint:'MoveCamera.rotation 从初值旋转到末值；position 固定 [0,0]、zoom 固定 1。'},zoom:{label:'缩放 zoom（%）',type:'num',s:100,e:150,hint:'MoveCamera.zoom 从初值缩放至末值；position 固定 [0,0]、rotation 固定 0。'}}};
+const EASE_PROPS={deco:{positionOffset:{label:'位置偏移 positionOffset [x,y]',type:'vec2',s:[0,0],e:[100,100],hint:'按曲线从初始位置连续移动到末尾位置；positionOffset 写入相对锚点的每帧目标坐标。X 或 Y 留空则该分量写为 null，不驱动该轴。'},rotationOffset:{label:'旋转偏移 rotationOffset（度）',type:'num',s:0,e:360,hint:'rotationOffset 从初始角度插值到末尾角度，单位度。'},scale:{label:'缩放 scale [x,y]（%）',type:'vec2',s:[100,100],e:[150,150],hint:'scale 的两个分量分别从初值插值到末值，单位为百分比；留空的分量写为 null，表示不驱动该轴。'},opacity:{label:'不透明度 opacity',type:'num',s:0,e:100,hint:'opacity 从初始值插值到末尾值，原生范围通常为 0–100。'}},camera:{position:{label:'位置 position [x,y]',type:'vec2',s:[-100,0],e:[100,0],hint:'只启用相机 position。X/Y 每根轴可留空关闭，事件写为 [x/y 或 null]；两个都留空时生成 position:[null,null]、不含 rotation/zoom/relativeTo 的全关闭运镜事件。'},rotation:{label:'旋转 rotation（度）',type:'num',s:0,e:360,hint:'只启用相机 rotation；position 保持 [null,null]，未选的 zoom 不写入，不设固定值。'},zoom:{label:'缩放 zoom（%）',type:'num',s:100,e:150,hint:'只启用相机 zoom；position 保持 [null,null]，未选的 rotation 不写入，不设固定值。'}}};
 function refreshEaseProps(preferred){const target=$('easeTarget').value,props=EASE_PROPS[target];const sel=$('easeProperty');const old=preferred||sel.value;sel.innerHTML='';Object.keys(props).forEach(function(k){const o=document.createElement('option');o.value=k;o.textContent=props[k].label;sel.appendChild(o);});if(props[old])sel.value=old;else sel.selectedIndex=0;updateEaseFields();}
-function updateEaseFields(){const target=$('easeTarget').value,key=$('easeProperty').value,p=EASE_PROPS[target][key];if(!p)return;const vec=p.type==='vec2';document.querySelectorAll('.ease-vec').forEach(function(el){el.style.display=vec?'block':'none';});$('easeStartX').value=p.s[0]===undefined?p.s:p.s[0];$('easeStartY').value=vec?p.s[1]:0;$('easeEndX').value=p.e[0]===undefined?p.e:p.e[0];$('easeEndY').value=vec?p.e[1]:0;$('easeStartXLabel').textContent=vec?'初始值 X':'初始标量值';$('easeEndXLabel').textContent=vec?'末尾值 X':'末尾标量值';$('easeTagWrap').style.display=target==='deco'?'block':'none';$('easePropertyHint').textContent=p.hint;}
+function updateEaseFields(){const target=$('easeTarget').value,key=$('easeProperty').value,p=EASE_PROPS[target][key];if(!p)return;const vec=p.type==='vec2';document.querySelectorAll('.ease-vec').forEach(function(el){el.style.display=vec?'block':'none';});$('easeStartX').value=p.s[0]===undefined?p.s:p.s[0];$('easeStartY').value=vec?p.s[1]:0;$('easeEndX').value=p.e[0]===undefined?p.e:p.e[0];$('easeEndY').value=vec?p.e[1]:0;$('easeStartXLabel').textContent=vec?'初始值 X（可留空）':'初始标量值';$('easeEndXLabel').textContent=vec?'末尾值 X（可留空）':'末尾标量值';$('easeTagWrap').style.display=target==='deco'?'block':'none';$('easePropertyHint').textContent=p.hint;}
+function readOptionalEaseAxis(startId,endId,label){
+  const start=$(startId).value.trim(),end=$(endId).value.trim();
+  if(start===''&&end==='')return null;
+  if(start===''||end==='')throw new Error(label+'的初始值和末尾值必须同时填写，或同时留空');
+  return {s:numInput(startId,label+'初始值'),e:numInput(endId,label+'末尾值')};
+}
+function readEaseAxes(def){
+  if(def.type==='vec2')return {x:readOptionalEaseAxis('easeStartX','easeEndX','X 轴'),y:readOptionalEaseAxis('easeStartY','easeEndY','Y 轴')};
+  return {x:{s:numInput('easeStartX','初始值'),e:numInput('easeEndX','末尾值')},y:null};
+}
+function easeAxisValue(axis,p){return axis===null?null:axis.s+(axis.e-axis.s)*p;}
 function generateEase(){
  try{
    const root=requireRoot(),target=$('easeTarget').value,prop=$('easeProperty').value,def=EASE_PROPS[target][prop];if(!def)throw new Error('请选择动画属性');
    const floor=intInput('easeFloor','锚点楼层 floor',0,MAX_FLOOR),fps=intInput('easeFps','帧率 fps',1,MAX_FPS),duration=numInput('easeDuration','动画总时长');if(duration<0.02||duration>3600)throw new Error('动画总时长需要在 0.02～3600 秒之间');
    const frames=Math.max(1,Math.round(duration*fps));if(frames+1>MAX_EVENTS)throw new Error('采样事件超过上限 '+MAX_EVENTS+'，请减小总时长或帧率');
-   const s0=numInput('easeStartX','初始值'),e0=numInput('easeEndX','末尾值');let s1=0,e1=0;if(def.type==='vec2'){s1=numInput('easeStartY','初始值 Y');e1=numInput('easeEndY','末尾值 Y');}
+    const axes=readEaseAxes(def);
    const tag=target==='deco'?$('easeTag').value.trim():'';if(target==='deco'&&!tag)throw new Error('装饰 tag 不能为空');
    const pts=easeState.pts.slice().sort(function(a,b){return a.x-b.x;}),slopes=easeSlopes(pts),bpm=getBpm(),delay=bpm*3/fps,events=[];
    for(let i=0;i<=frames;i++){
-     const u=i/frames,p=evalEaseAt(pts,slopes,u),v0=s0+(e0-s0)*p,v1=s1+(e1-s1)*p,angle=adoRound(i*delay,6);
-     if(target==='camera'){
-       events.push({floor:floor,eventType:'MoveCamera',duration:0,relativeTo:'Tile',position:prop==='position'?[adoRound(v0,6),adoRound(v1,6)]:[0,0],rotation:prop==='rotation'?adoRound(v0,6):0,zoom:prop==='zoom'?adoRound(v0,6):1,angleOffset:angle,ease:'Linear',eventTag:''});
-     }else{
-       const ev={floor:floor,eventType:'MoveDecorations',duration:0,tag:tag,angleOffset:angle,ease:'Linear',parallaxOffset:[null,null],eventTag:''};
-       if(prop==='positionOffset'){ev.relativeTo='Tile';ev.positionOffset=[adoRound(v0,6),adoRound(v1,6)];}
-       else if(prop==='rotationOffset'){ev.rotationOffset=adoRound(v0,6);}
-       else if(prop==='scale'){ev.scale=[adoRound(v0,6),adoRound(v1,6)];}
-       else if(prop==='opacity'){ev.opacity=adoRound(v0,6);}
+      const u=i/frames,p=evalEaseAt(pts,slopes,u),v0=easeAxisValue(axes.x,p),v1=easeAxisValue(axes.y,p),angle=adoRound(i*delay,6);
+      if(target==='camera'){
+        const ev={floor:floor,eventType:'MoveCamera',duration:0};
+        if(prop==='position'){
+          ev.position=[v0===null?null:adoRound(v0,6),v1===null?null:adoRound(v1,6)];
+          if(v0!==null||v1!==null)ev.relativeTo='Tile';
+        }else{
+          ev.position=[null,null];
+          if(prop==='rotation')ev.rotation=adoRound(v0,6);
+          else if(prop==='zoom')ev.zoom=adoRound(v0,6);
+        }
+        ev.angleOffset=angle;ev.ease='Linear';ev.dontDisable=false;ev.minVfxOnly=false;ev.eventTag='';
+        events.push(ev);
+      }else{
+        const ev={floor:floor,eventType:'MoveDecorations',duration:0,tag:tag,angleOffset:angle,ease:'Linear',parallaxOffset:[null,null],eventTag:''};
+        if(prop==='positionOffset'){if(v0!==null||v1!==null)ev.relativeTo='Tile';ev.positionOffset=[v0===null?null:adoRound(v0,6),v1===null?null:adoRound(v1,6)];}
+        else if(prop==='rotationOffset'){ev.rotationOffset=adoRound(v0,6);}
+        else if(prop==='scale'){ev.scale=[v0===null?null:adoRound(v0,6),v1===null?null:adoRound(v1,6)];}
+        else if(prop==='opacity'){ev.opacity=adoRound(v0,6);}
        events.push(ev);
      }
    }
-   const out=clone(root);out.actions=sortActions((Array.isArray(root.actions)?root.actions:[]).concat(events));const summary='已生成 '+events.length+' 条自定义缓动 '+(target==='camera'?'MoveCamera':'MoveDecorations')+' 事件（属性：'+prop+'，'+(frames+1)+' 帧，Δ='+adoRound(delay,6)+'°，首尾进度 '+adoRound(evalEaseAt(pts,slopes,0),6)+' → '+adoRound(evalEaseAt(pts,slopes,1),6)+'）。';
+    const axisSummary=def.type==='vec2'?'（X '+(axes.x===null?'关闭':'启用')+'，Y '+(axes.y===null?'关闭':'启用')+'）':'';
+    const out=clone(root);out.actions=sortActions((Array.isArray(root.actions)?root.actions:[]).concat(events));const summary='已生成 '+events.length+' 条自定义缓动 '+(target==='camera'?'MoveCamera':'MoveDecorations')+' 事件（属性：'+prop+axisSummary+'，'+(frames+1)+' 帧，Δ='+adoRound(delay,6)+'°，首尾进度 '+adoRound(evalEaseAt(pts,slopes,0),6)+' → '+adoRound(evalEaseAt(pts,slopes,1),6)+'）。';
    last.easing={root:out,events:events,summary:summary};setMsg('easeOutMsg',(state.fileName?'目标：'+state.fileName+'。':'')+summary,'ok');$('easeOutput').textContent=summary+'\n\n'+JSON.stringify(events.length>40?events.slice(0,40).concat([{__省略__:(events.length-40)+' 条，下载文件查看全部'}]):events,null,2);
  }catch(err){last.easing=null;setMsg('easeOutMsg',err.message,'err');$('easeOutput').textContent='尚未生成：'+err.message;}
 }
@@ -677,9 +699,8 @@ function updateEasePreview(ctx,w,h,view,pts,m){
     ctx.save();ctx.strokeStyle='rgba(255,159,107,.45)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(sp[0],view.pad);ctx.lineTo(sp[0],h-view.pad);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(255,159,107,.22)';ctx.beginPath();ctx.arc(sp[0],sp[1],16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff9f6b';ctx.strokeStyle='#fff2df';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sp[0],sp[1],7.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
     const target=$('easeTarget').value,prop=$('easeProperty').value,def=EASE_PROPS[target][prop];
-    const s0=Number($('easeStartX').value),e0=Number($('easeEndX').value),s1=Number($('easeStartY').value),e1=Number($('easeEndY').value);
-    if(![s0,e0,s1,e1].every(Number.isFinite))throw new Error('请填写有限的初始值和末尾值');
-    const value=def.type==='vec2'?'['+pvFmt(s0+(e0-s0)*progress)+', '+pvFmt(s1+(e1-s1)*progress)+']':pvFmt(s0+(e0-s0)*progress);
+    const axes=readEaseAxes(def),v0=easeAxisValue(axes.x,progress),v1=easeAxisValue(axes.y,progress);
+    const value=def.type==='vec2'?'['+(v0===null?'null':pvFmt(v0))+', '+(v1===null?'null':pvFmt(v1))+']':pvFmt(v0);
     const angle=frame*(getBpm()*3/cfg.fps);
     $('easingFrame').max=cfg.frames;$('easingFrame').value=frame;hud.className='pv-hud';
     hud.textContent=(ps.playing?'播放中':'已暂停')+' · 第 '+frame+' / '+cfg.frames+' 帧 · '+pvFmt(frame/cfg.fps)+' s · 归一化时间 u='+pvFmt(u)+' · 缓动进度 p='+pvFmt(progress,4)+' · 当前值 '+value+' · 本帧 angleOffset '+pvFmt(angle)+'°';
